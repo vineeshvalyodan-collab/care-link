@@ -108,8 +108,8 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
         slots: [
           { slotId: 'v1-1000', time: '10:00 AM', available: true },
           { slotId: 'v1-1045', time: '10:45 AM', available: true },
-          { slotId: 'v1-1130', time: '11:30 AM', available: true },
           { slotId: 'v1-1430', time: '02:30 PM', available: true },
+          { slotId: 'v1-1630', time: '04:30 PM', available: true },
         ],
       },
       {
@@ -550,12 +550,36 @@ export function dispatch_ambulance(args: {
   };
 }
 
+function parseSlotHour24(timeLabel: string): number | null {
+  const match = timeLabel.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const meridiem = match[3].toUpperCase();
+  if (meridiem === 'PM' && hour !== 12) hour += 12;
+  if (meridiem === 'AM' && hour === 12) hour = 0;
+  return hour;
+}
+
+function matchesSlotWindow(
+  slot: ChatDoctorSlot,
+  window: 'any' | 'morning' | 'afternoon' | 'evening'
+): boolean {
+  if (!slot.available) return false;
+  if (window === 'any') return true;
+  const hour = parseSlotHour24(slot.time);
+  if (hour === null) return true;
+  if (window === 'morning') return hour < 12;
+  if (window === 'afternoon') return hour >= 12 && hour < 16;
+  return hour >= 16;
+}
+
 export function search_hospitals(args: {
   location?: string;
   specialty?: string;
   insurance_provider?: string;
   max_budget?: number;
   free_or_govt_only?: boolean;
+  slot_time_window?: 'any' | 'morning' | 'afternoon' | 'evening';
 }): { hospitals: ChatHospitalCard[]; totalMatched: number } {
   const cacheKey = `search_hospitals:${JSON.stringify(args).toLowerCase()}`;
   const cached = getCachedValue<{ hospitals: ChatHospitalCard[]; totalMatched: number }>(cacheKey);
@@ -565,6 +589,7 @@ export function search_hospitals(args: {
   const loc = (args.location || '').trim().toLowerCase();
   const spec = (args.specialty || '').trim().toLowerCase();
   const ins = (args.insurance_provider || '').trim().toLowerCase();
+  const slotWindow = args.slot_time_window || 'any';
   const freeOnly =
     Boolean(args.free_or_govt_only) ||
     (typeof args.max_budget === 'number' && args.max_budget === 0);
@@ -575,11 +600,15 @@ export function search_hospitals(args: {
     if (typeof maxBudget === 'number' && maxBudget > 0 && h.estimatedFeeInr > maxBudget) {
       return false;
     }
-    if (ins && ins !== 'none' && ins !== 'uninsured') {
-      const matchesIns = h.insuranceAccepted.some(
-        (i) => i.toLowerCase().includes(ins) || ins.includes(i.toLowerCase())
-      );
-      if (!matchesIns && !h.isFreeOrGovt) return false;
+    if (ins && ins !== 'any') {
+      if (ins === 'none' || ins === 'uninsured' || ins === 'uninsured / free') {
+        if (!h.isFreeOrGovt && h.estimatedFeeInr > 100) return false;
+      } else {
+        const matchesIns = h.insuranceAccepted.some(
+          (i) => i.toLowerCase().includes(ins) || ins.includes(i.toLowerCase())
+        );
+        if (!matchesIns) return false;
+      }
     }
     return true;
   });
@@ -611,7 +640,20 @@ export function search_hospitals(args: {
     }
   }
 
-  // Sort: Free/Govt first if requested, otherwise by fee + distance
+  // Filter by doctor slot time window (morning / afternoon / evening / any available)
+  if (slotWindow !== 'any') {
+    filtered = filtered.filter((h) =>
+      h.doctors.some((d) => {
+        const specOk =
+          !spec ||
+          d.specialty.toLowerCase().includes(spec) ||
+          spec.includes(d.specialty.toLowerCase());
+        return specOk && d.slots.some((s) => matchesSlotWindow(s, slotWindow));
+      })
+    );
+  }
+
+  // Sort: Free/Govt first if requested, otherwise by distance
   filtered.sort((a, b) => {
     if (freeOnly && a.isFreeOrGovt !== b.isFreeOrGovt) {
       return a.isFreeOrGovt ? -1 : 1;
@@ -624,15 +666,24 @@ export function search_hospitals(args: {
     month: 'short',
   });
 
-  const cards: ChatHospitalCard[] = filtered.slice(0, 3).map((h) => {
-    const chosenDoctor =
-      (spec
-        ? h.doctors.find(
-            (d) =>
-              d.specialty.toLowerCase().includes(spec) ||
-              spec.includes(d.specialty.toLowerCase())
-          )
-        : undefined) ?? h.doctors[0];
+  const cards: ChatHospitalCard[] = filtered.slice(0, 4).map((h) => {
+    const matchingDoctors = h.doctors.filter((d) => {
+      const specOk =
+        !spec ||
+        d.specialty.toLowerCase().includes(spec) ||
+        spec.includes(d.specialty.toLowerCase());
+      const slotOk =
+        slotWindow === 'any' || d.slots.some((s) => matchesSlotWindow(s, slotWindow));
+      return specOk && slotOk;
+    });
+
+    const chosenDoctor = matchingDoctors[0] ?? h.doctors[0];
+    const filteredSlots =
+      slotWindow === 'any'
+        ? chosenDoctor.slots.map((s) => ({ ...s }))
+        : chosenDoctor.slots
+            .filter((s) => matchesSlotWindow(s, slotWindow))
+            .map((s) => ({ ...s }));
 
     return {
       hospitalId: h.hospitalId,
@@ -649,7 +700,7 @@ export function search_hospitals(args: {
       doctorName: chosenDoctor.doctorName,
       specialty: chosenDoctor.specialty,
       date: todayLabel,
-      slots: chosenDoctor.slots.map((s) => ({ ...s })),
+      slots: filteredSlots,
     };
   });
 

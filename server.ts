@@ -307,6 +307,12 @@ async function startServer() {
         }
 
         if (type === 'search_hospitals') {
+          const validSlotWindows = ['any', 'morning', 'afternoon', 'evening'] as const;
+          const rawWindow = typeof payload.slot_time_window === 'string' ? payload.slot_time_window : 'any';
+          const slotWindow = (validSlotWindows as readonly string[]).includes(rawWindow)
+            ? (rawWindow as 'any' | 'morning' | 'afternoon' | 'evening')
+            : 'any';
+
           const result = search_hospitals({
             location: typeof payload.location === 'string' ? payload.location : undefined,
             specialty: typeof payload.specialty === 'string' ? payload.specialty : undefined,
@@ -317,14 +323,19 @@ async function startServer() {
             max_budget:
               typeof payload.max_budget === 'number' ? payload.max_budget : undefined,
             free_or_govt_only: Boolean(payload.free_or_govt_only),
+            slot_time_window: slotWindow,
           });
           const reply =
-            language === 'hi'
-              ? 'यहाँ उपलब्ध अस्पताल और आज के डॉक्टर स्लॉट हैं। तुरंत बुक करने के लिए किसी भी समय पर टैप करें।'
-              : 'Here are matching hospitals with live doctor slots today. Tap any time slot pill to book directly.';
+            result.hospitals.length === 0
+              ? language === 'hi'
+                ? 'आपके चुने गए बजट, स्लॉट और बीमा फ़िल्टर से कोई अस्पताल नहीं मिला। कृपया फ़िल्टर बदलें या रीसेट करें।'
+                : 'No hospitals matched that exact budget, slot, and insurance combination. Try broadening or resetting your filters.'
+              : language === 'hi'
+                ? `${result.hospitals.length} अस्पताल मिले। तुरंत बुक करने के लिए किसी भी समय स्लॉट पर टैप करें।`
+                : `Found ${result.hospitals.length} matching hospital(s) with available slots. Tap any time slot pill to book directly.`;
           res.json({
             reply,
-            cards: { hospitalCards: result.hospitals },
+            cards: result.hospitals.length > 0 ? { hospitalCards: result.hospitals } : undefined,
             bypassedLlm: true,
           } satisfies ChatApiResponse);
           return;

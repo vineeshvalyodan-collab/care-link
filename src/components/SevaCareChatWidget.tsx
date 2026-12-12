@@ -13,7 +13,9 @@ import {
   RefreshCw,
   Send,
   Siren,
+  SlidersHorizontal,
   Stethoscope,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
@@ -99,8 +101,36 @@ export default function SevaCareChatWidget({
   const [emergencyPickup, setEmergencyPickup] = useState('');
   const [emergencyCondition, setEmergencyCondition] = useState('');
 
+  // Chat filter panel state (Budget, Slots, Health Insurance — zero-LLM direct action)
+  const [showFilters, setShowFilters] = useState(false);
+  const [filterBudget, setFilterBudget] = useState<'any' | 'free' | 'under_500' | 'under_1000'>('any');
+  const [filterSlotWindow, setFilterSlotWindow] = useState<'any' | 'morning' | 'afternoon' | 'evening'>('any');
+  const [filterInsurance, setFilterInsurance] = useState<string>('any');
+
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const lastSentAtRef = useRef<number>(0);
+
+  const activeFilterCount =
+    (filterBudget !== 'any' ? 1 : 0) +
+    (filterSlotWindow !== 'any' ? 1 : 0) +
+    (filterInsurance !== 'any' ? 1 : 0);
+
+  const handleClearChat = () => {
+    setMessages([]);
+    setPendingBooking(null);
+    setBookingName('');
+    setBookingPhone('');
+    setBookingError('');
+    setEmergencyPickup('');
+    setEmergencyCondition('');
+    setInputValue('');
+  };
+
+  const handleResetFilters = () => {
+    setFilterBudget('any');
+    setFilterSlotWindow('any');
+    setFilterInsurance('any');
+  };
 
   // Sync widget language when navbar switches between English and Hindi
   useEffect(() => {
@@ -156,6 +186,23 @@ export default function SevaCareChatWidget({
           reservedBadge: 'रिज़र्व हो गया',
           availableUnits: 'यूनिट उपलब्ध',
           noStock: 'स्टॉक उपलब्ध नहीं (0)',
+          clearChat: 'चैट साफ़ करें',
+          filtersButton: 'फ़िल्टर',
+          budgetLabel: 'बजट',
+          budgetAny: 'कोई भी बजट',
+          budgetFree: 'मुफ़्त / सरकारी (₹0)',
+          budget500: '₹500 से कम',
+          budget1000: '₹1,000 से कम',
+          slotsLabel: 'डॉक्टर स्लॉट',
+          slotAny: 'कोई भी उपलब्ध स्लॉट',
+          slotMorning: 'सुबह (12 बजे से पहले)',
+          slotAfternoon: 'दोपहर (12 – 4 बजे)',
+          slotEvening: 'शाम (4 बजे के बाद)',
+          insuranceLabel: 'स्वास्थ्य बीमा',
+          insuranceAny: 'कोई भी बीमा / योजना',
+          insuranceUninsured: 'बिना बीमा / मुफ़्त',
+          applyFilters: 'फ़िल्टर लागू करें',
+          resetFilters: 'रीसेट',
         }
       : {
           launcher: 'SevaCare AI',
@@ -186,6 +233,23 @@ export default function SevaCareChatWidget({
           reservedBadge: 'Reserved',
           availableUnits: 'units available',
           noStock: 'Out of stock (0)',
+          clearChat: 'Clear Chat',
+          filtersButton: 'Filters',
+          budgetLabel: 'Budget',
+          budgetAny: 'Any Budget',
+          budgetFree: 'Free / Govt (₹0)',
+          budget500: 'Under ₹500',
+          budget1000: 'Under ₹1,000',
+          slotsLabel: 'Doctor Slots',
+          slotAny: 'Any Available Slot',
+          slotMorning: 'Morning (Before 12 PM)',
+          slotAfternoon: 'Afternoon (12 – 4 PM)',
+          slotEvening: 'Evening (After 4 PM)',
+          insuranceLabel: 'Health Insurance',
+          insuranceAny: 'Any Insurance / Scheme',
+          insuranceUninsured: 'Uninsured / Free',
+          applyFilters: 'Apply Filters',
+          resetFilters: 'Reset',
         };
 
   const buildRecentHistory = (list: ChatMessage[]): ChatHistoryItem[] => {
@@ -794,7 +858,7 @@ export default function SevaCareChatWidget({
           className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-50 sm:w-[420px] h-[82vh] max-h-[680px] bg-white border border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Chat Header */}
-          <div className="bg-sky-800 text-white px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
+          <div className="bg-sky-800 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
               <h2 className="text-base font-bold leading-tight truncate">{ui.title}</h2>
               <p className="text-xs text-sky-100 truncate mt-0.5">{ui.subtitle}</p>
@@ -833,6 +897,188 @@ export default function SevaCareChatWidget({
               </button>
             </div>
           </div>
+
+          {/* Utility Toolbar: Filter Toggle (Budget / Slots / Insurance) & Clear Chat */}
+          <div className="bg-white border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowFilters((prev) => !prev)}
+              aria-expanded={showFilters}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                showFilters || activeFilterCount > 0
+                  ? 'bg-sky-50 border-sky-700 text-sky-900'
+                  : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {ui.filtersButton}
+                {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClearChat}
+              disabled={messages.length === 0 && !pendingBooking}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{ui.clearChat}</span>
+            </button>
+          </div>
+
+          {/* Collapsible Filter Panel: Budget, Doctor Slots, Health Insurance */}
+          {showFilters && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const payload: Record<string, unknown> = {};
+                const summaryParts: string[] = [];
+
+                if (filterBudget === 'free') {
+                  payload.free_or_govt_only = true;
+                  payload.max_budget = 0;
+                  summaryParts.push(ui.budgetFree);
+                } else if (filterBudget === 'under_500') {
+                  payload.max_budget = 500;
+                  summaryParts.push(ui.budget500);
+                } else if (filterBudget === 'under_1000') {
+                  payload.max_budget = 1000;
+                  summaryParts.push(ui.budget1000);
+                }
+
+                if (filterSlotWindow !== 'any') {
+                  payload.slot_time_window = filterSlotWindow;
+                  summaryParts.push(
+                    filterSlotWindow === 'morning'
+                      ? ui.slotMorning
+                      : filterSlotWindow === 'afternoon'
+                        ? ui.slotAfternoon
+                        : ui.slotEvening
+                  );
+                }
+
+                if (filterInsurance !== 'any') {
+                  payload.insurance_provider = filterInsurance;
+                  summaryParts.push(
+                    filterInsurance === 'Uninsured' ? ui.insuranceUninsured : filterInsurance
+                  );
+                }
+
+                const labelText =
+                  summaryParts.length > 0
+                    ? `${ui.filtersButton}: ${summaryParts.join(' · ')}`
+                    : `${ui.filtersButton}: ${ui.budgetAny}`;
+
+                setShowFilters(false);
+                void callChatEndpoint({
+                  userDisplayText: labelText,
+                  directAction: {
+                    type: 'search_hospitals',
+                    payload,
+                  },
+                });
+              }}
+              className="bg-sky-50/70 border-b border-sky-200 px-3.5 py-3 space-y-2.5 shrink-0"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {/* Budget Filter */}
+                <div>
+                  <label
+                    htmlFor="chat-filter-budget"
+                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                  >
+                    {ui.budgetLabel}
+                  </label>
+                  <select
+                    id="chat-filter-budget"
+                    value={filterBudget}
+                    onChange={(e) =>
+                      setFilterBudget(
+                        e.target.value as 'any' | 'free' | 'under_500' | 'under_1000'
+                      )
+                    }
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-sky-700 focus:outline-none"
+                  >
+                    <option value="any">{ui.budgetAny}</option>
+                    <option value="free">{ui.budgetFree}</option>
+                    <option value="under_500">{ui.budget500}</option>
+                    <option value="under_1000">{ui.budget1000}</option>
+                  </select>
+                </div>
+
+                {/* Doctor Slots Filter */}
+                <div>
+                  <label
+                    htmlFor="chat-filter-slots"
+                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                  >
+                    {ui.slotsLabel}
+                  </label>
+                  <select
+                    id="chat-filter-slots"
+                    value={filterSlotWindow}
+                    onChange={(e) =>
+                      setFilterSlotWindow(
+                        e.target.value as 'any' | 'morning' | 'afternoon' | 'evening'
+                      )
+                    }
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-sky-700 focus:outline-none"
+                  >
+                    <option value="any">{ui.slotAny}</option>
+                    <option value="morning">{ui.slotMorning}</option>
+                    <option value="afternoon">{ui.slotAfternoon}</option>
+                    <option value="evening">{ui.slotEvening}</option>
+                  </select>
+                </div>
+
+                {/* Health Insurance Filter */}
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="chat-filter-insurance"
+                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                  >
+                    {ui.insuranceLabel}
+                  </label>
+                  <select
+                    id="chat-filter-insurance"
+                    value={filterInsurance}
+                    onChange={(e) => setFilterInsurance(e.target.value)}
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-sky-700 focus:outline-none"
+                  >
+                    <option value="any">{ui.insuranceAny}</option>
+                    <option value="Ayushman Bharat PM-JAY">Ayushman Bharat PM-JAY</option>
+                    <option value="ESIC">ESIC</option>
+                    <option value="CGHS">CGHS</option>
+                    <option value="State Scheme">State Scheme</option>
+                    <option value="Star Health">Star Health</option>
+                    <option value="HDFC Ergo">HDFC Ergo</option>
+                    <option value="Uninsured">{ui.insuranceUninsured}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-0.5">
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    {ui.resetFilters}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-4 py-1.5 min-h-[36px] rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 disabled:opacity-50 transition-colors"
+                >
+                  {ui.applyFilters}
+                </button>
+              </div>
+            </form>
+          )}
 
           {/* Messages Scroll Viewport */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
