@@ -1,0 +1,6 @@
+{
+  "name": "SevaCare — Hospital Booking, Blood & Emergency Dispatch",
+  "description": "Book hospital appointments, respond to urgent blood donation requests, and dispatch emergency ambulances in English, Kannada, and Hindi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
