@@ -1,0 +1,633 @@
+import 'dotenv/config';
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Content } from '@google/genai';
+import { getGeminiClient, getGeminiModel } from './server/geminiClient.ts';
+import {
+  alert_voluntary_donors,
+  book_appointment,
+  dispatch_ambulance,
+  get_doctor_slots,
+  getCachedValue,
+  register_or_find_blood_camp,
+  reserve_blood_unit,
+  search_blood_stock,
+  search_hospitals,
+  SEVACARE_TOOL_DECLARATIONS,
+  setCachedValue,
+} from './server/sevacareService.ts';
+import type {
+  ChatApiResponse,
+  ChatHistoryItem,
+  ChatRichPayload,
+} from './src/types/chat.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const SYSTEM_INSTRUCTION = `You are SevaCare Assistant for India, helping everyday and low-income patients find ambulances, affordable/insurance hospitals, doctor slots, and blood banks.
+
+Rules:
+1. Never diagnose illness or prescribe medicine. Keep replies short, calm, and mobile-friendly.
+2. Never invent hospitals, fees, doctor slots, or blood stock—only use tool results.
+3. Support English and Hindi matching the user. Prioritize free government hospitals, charitable trusts, and PM-JAY (Ayushman Bharat) when the user is low-income, poor, or on a tight budget.
+4. For emergencies, prioritize 108/112 and location/condition with zero delay.
+
+Workflows:
+- Hospitals: Ask concisely only for missing details (location, specialty, insurance/PM-JAY/none, budget or free/govt, optional doctor/date). Call \`search_hospitals\` then \`get_doctor_slots\`. Show top 3 with distance, insurance badge, fee in ₹, and slots. Ask which slot to confirm before calling \`book_appointment\`.
+- Blood: For recipients, ask blood group, component, units, city/hospital, urgency -> call \`search_blood_stock\` (or \`alert_voluntary_donors\` if 0 stock). For donors, ask blood group, city, last donation date (90-day gap) -> call \`register_or_find_blood_camp\`.
+- If user says "poor", "no money", "free", or "low budget", set \`max_budget=0\` and \`free_or_govt_only=true\`.
+
+End non-emergency replies with one short next step.`;
+
+const EMERGENCY_KEYWORD_REGEX =
+  /\b(chest\s*pain|heart\s*attack|bleeding|heavy\s*bleeding|unconscious|fainted|accident|breathing\s*trouble|can'?t\s*breathe|shortness\s*of\s*breath|stroke|ambulance|seizure)\b|(सीने में दर्द|दिल का दौरा|एम्बुलेंस|दुर्घटना|खून बह|बेहोश|सांस लेने में तकलीफ|ಎದೆ ನೋವು|ಆಂಬ್ಯುಲೆನ್ಸ್|ಅಪಘಾತ|ರಕ್ತಸ್ರಾವ|ಪ್ರಜ್ಞಾಹೀನ)/i;
+
+function detectEmergencyType(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('chest') || lower.includes('heart') || message.includes('सीने') || message.includes('ಎದೆ')) {
+    return 'Cardiac / Chest Pain';
+  }
+  if (lower.includes('accident') || lower.includes('bleed') || message.includes('दुर्घटना') || message.includes('खून') || message.includes('ಅಪಘಾತ')) {
+    return 'Accident / Trauma / Bleeding';
+  }
+  if (lower.includes('breath') || message.includes('सांस')) {
+    return 'Breathing Emergency';
+  }
+  if (lower.includes('unconscious') || lower.includes('faint') || lower.includes('stroke') || message.includes('बेहोश') || message.includes('ಪ್ರಜ್ಞಾಹೀನ')) {
+    return 'Unconscious / Stroke Emergency';
+  }
+  return 'Urgent Medical Emergency';
+}
+
+function extractInlineLocation(message: string): string {
+  const match = message.match(/\b(?:at|near|in|from)\s+([a-zA-Z0-9\s,.-]{3,60})/i);
+  if (match && match[1]) {
+    return match[1].trim().replace(/[?.!]+$/, '');
+  }
+  return '';
+}
+
+function executeToolCall(
+  name: string,
+  rawArgs: Record<string, unknown>,
+  collectedCards: ChatRichPayload
+): Record<string, unknown> {
+  switch (name) {
+    case 'dispatch_ambulance': {
+      const card = dispatch_ambulance({
+        location: typeof rawArgs.location === 'string' ? rawArgs.location : undefined,
+        emergency_type:
+          typeof rawArgs.emergency_type === 'string' ? rawArgs.emergency_type : undefined,
+        contact_number:
+          typeof rawArgs.contact_number === 'string' ? rawArgs.contact_number : undefined,
+      });
+      collectedCards.emergencyCard = card;
+      return { result: card };
+    }
+
+    case 'search_hospitals': {
+      const res = search_hospitals({
+        location: typeof rawArgs.location === 'string' ? rawArgs.location : undefined,
+        specialty: typeof rawArgs.specialty === 'string' ? rawArgs.specialty : undefined,
+        insurance_provider:
+          typeof rawArgs.insurance_provider === 'string'
+            ? rawArgs.insurance_provider
+            : undefined,
+        max_budget:
+          typeof rawArgs.max_budget === 'number' ? rawArgs.max_budget : undefined,
+        free_or_govt_only:
+          typeof rawArgs.free_or_govt_only === 'boolean'
+            ? rawArgs.free_or_govt_only
+            : undefined,
+      });
+      collectedCards.hospitalCards = res.hospitals;
+      return { result: res };
+    }
+
+    case 'get_doctor_slots': {
+      const res = get_doctor_slots({
+        hospital_id: typeof rawArgs.hospital_id === 'string' ? rawArgs.hospital_id : undefined,
+        specialty: typeof rawArgs.specialty === 'string' ? rawArgs.specialty : undefined,
+        doctor_name: typeof rawArgs.doctor_name === 'string' ? rawArgs.doctor_name : undefined,
+        date: typeof rawArgs.date === 'string' ? rawArgs.date : undefined,
+      });
+      if (res.hospitalCard) {
+        const existing = collectedCards.hospitalCards ?? [];
+        const idx = existing.findIndex(
+          (h) => h.hospitalId === res.hospitalCard!.hospitalId
+        );
+        if (idx >= 0) {
+          existing[idx] = res.hospitalCard;
+          collectedCards.hospitalCards = [...existing];
+        } else {
+          collectedCards.hospitalCards = [...existing, res.hospitalCard].slice(0, 3);
+        }
+      }
+      return { result: res };
+    }
+
+    case 'book_appointment': {
+      const res = book_appointment({
+        hospital_id: String(rawArgs.hospital_id || ''),
+        doctor_id: typeof rawArgs.doctor_id === 'string' ? rawArgs.doctor_id : undefined,
+        slot_id: String(rawArgs.slot_id || ''),
+        patient_name: String(rawArgs.patient_name || 'Patient'),
+        phone: String(rawArgs.phone || ''),
+      });
+      if (res.success && res.confirmation) {
+        collectedCards.bookingConfirmation = res.confirmation;
+      }
+      return { result: res };
+    }
+
+    case 'search_blood_stock': {
+      const res = search_blood_stock({
+        blood_group: typeof rawArgs.blood_group === 'string' ? rawArgs.blood_group : undefined,
+        component: typeof rawArgs.component === 'string' ? rawArgs.component : undefined,
+        location: typeof rawArgs.location === 'string' ? rawArgs.location : undefined,
+        units: typeof rawArgs.units === 'number' ? rawArgs.units : undefined,
+      });
+      collectedCards.bloodCards = res.banks;
+      return { result: res };
+    }
+
+    case 'alert_voluntary_donors': {
+      const card = alert_voluntary_donors({
+        blood_group: typeof rawArgs.blood_group === 'string' ? rawArgs.blood_group : undefined,
+        location: typeof rawArgs.location === 'string' ? rawArgs.location : undefined,
+        hospital_name:
+          typeof rawArgs.hospital_name === 'string' ? rawArgs.hospital_name : undefined,
+      });
+      collectedCards.donorAlertCard = card;
+      return { result: card };
+    }
+
+    case 'register_or_find_blood_camp': {
+      const card = register_or_find_blood_camp({
+        blood_group: typeof rawArgs.blood_group === 'string' ? rawArgs.blood_group : undefined,
+        location: typeof rawArgs.location === 'string' ? rawArgs.location : undefined,
+        last_donation_date:
+          typeof rawArgs.last_donation_date === 'string'
+            ? rawArgs.last_donation_date
+            : undefined,
+      });
+      collectedCards.bloodCampCard = card;
+      return { result: card };
+    }
+
+    default:
+      return { error: `Unknown tool: ${name}` };
+  }
+}
+
+function isRateLimitError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { status?: number; code?: number; message?: string };
+  const msg = String(e.message || '');
+  return (
+    e.status === 429 ||
+    e.code === 429 ||
+    msg.includes('429') ||
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.toLowerCase().includes('quota')
+  );
+}
+
+function isAuthError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { status?: number; code?: number; message?: string };
+  const msg = String(e.message || '');
+  return (
+    e.status === 401 ||
+    e.status === 403 ||
+    msg.includes('API_KEY_INVALID') ||
+    msg.includes('PERMISSION_DENIED')
+  );
+}
+
+async function startServer() {
+  const app = express();
+  const port = Number(process.env.PORT) || 3000;
+
+  app.use(express.json({ limit: '64kb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, model: getGeminiModel() });
+  });
+
+  app.post('/api/sevacare-chat', async (req, res) => {
+    try {
+      const body = req.body as {
+        message?: string;
+        history?: ChatHistoryItem[];
+        language?: 'en' | 'hi' | 'kn';
+        directAction?: { type: string; payload?: Record<string, unknown> };
+      };
+
+      const language = body.language === 'hi' ? 'hi' : body.language === 'kn' ? 'kn' : 'en';
+
+      // ---------------------------------------------------------------------
+      // BYPASS #1: Direct UI Actions (Zero Gemini API Calls, Zero Quota Burn)
+      // ---------------------------------------------------------------------
+      if (body.directAction?.type) {
+        const { type, payload = {} } = body.directAction;
+
+        if (type === 'emergency_trigger') {
+          const card = dispatch_ambulance({
+            location: typeof payload.location === 'string' ? payload.location : '',
+            emergency_type:
+              typeof payload.emergency_type === 'string'
+                ? payload.emergency_type
+                : 'Urgent Medical Emergency',
+            contact_number:
+              typeof payload.contact_number === 'string' ? payload.contact_number : '',
+          });
+          const reply =
+            language === 'hi'
+              ? 'आपातकालीन सहायता सक्रिय है। कृपया तुरंत 108 या 112 पर कॉल करें, या नीचे पिकअप स्थान और स्थिति दर्ज करें ताकि एम्बुलेंस तुरंत भेजी जा सके।'
+              : 'Emergency mode active. Call 108 or 112 immediately if life-threatening, or enter your pickup landmark and condition below for instant ambulance dispatch.';
+          const responsePayload: ChatApiResponse = {
+            reply,
+            cards: { emergencyCard: card },
+            bypassedLlm: true,
+          };
+          res.json(responsePayload);
+          return;
+        }
+
+        if (type === 'dispatch_ambulance') {
+          const card = dispatch_ambulance({
+            location: String(payload.location || ''),
+            emergency_type: String(payload.emergency_type || 'Urgent Medical Emergency'),
+            contact_number:
+              typeof payload.contact_number === 'string' ? payload.contact_number : '',
+          });
+          const reply =
+            language === 'hi'
+              ? `एम्बुलेंस ${card.unitCode} रवाना हो गई है (अनुमानित समय ${card.etaMinutes} मिनट)। कृपया 108/112 संपर्क पास रखें।`
+              : `Ambulance ${card.unitCode} dispatched to ${card.location} (ETA ${card.etaMinutes} min). Driver ${card.driverName} is on the way.`;
+          res.json({
+            reply,
+            cards: { emergencyCard: card },
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+
+        if (type === 'book_appointment') {
+          const booking = book_appointment({
+            hospital_id: String(payload.hospital_id || ''),
+            doctor_id: typeof payload.doctor_id === 'string' ? payload.doctor_id : undefined,
+            slot_id: String(payload.slot_id || ''),
+            patient_name: String(payload.patient_name || ''),
+            phone: String(payload.phone || ''),
+          });
+          if (!booking.success || !booking.confirmation) {
+            res.status(400).json({
+              reply: booking.error || 'Unable to book that slot.',
+              error: 'BOOKING_FAILED',
+              bypassedLlm: true,
+            } satisfies ChatApiResponse);
+            return;
+          }
+          const conf = booking.confirmation;
+          const reply =
+            language === 'hi'
+              ? `अपॉइंटमेंट पक्का हो गया है! टोकन: ${conf.tokenId} (${conf.hospitalName}, ${conf.slotTime})।`
+              : `Appointment confirmed! Token ${conf.tokenId} at ${conf.hospitalName} with ${conf.doctorName} (${conf.slotTime}).`;
+          res.json({
+            reply,
+            cards: { bookingConfirmation: conf },
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+
+        if (type === 'search_hospitals') {
+          const result = search_hospitals({
+            location: typeof payload.location === 'string' ? payload.location : undefined,
+            specialty: typeof payload.specialty === 'string' ? payload.specialty : undefined,
+            insurance_provider:
+              typeof payload.insurance_provider === 'string'
+                ? payload.insurance_provider
+                : undefined,
+            max_budget:
+              typeof payload.max_budget === 'number' ? payload.max_budget : undefined,
+            free_or_govt_only: Boolean(payload.free_or_govt_only),
+          });
+          const reply =
+            language === 'hi'
+              ? 'यहाँ उपलब्ध अस्पताल और आज के डॉक्टर स्लॉट हैं। तुरंत बुक करने के लिए किसी भी समय पर टैप करें।'
+              : 'Here are matching hospitals with live doctor slots today. Tap any time slot pill to book directly.';
+          res.json({
+            reply,
+            cards: { hospitalCards: result.hospitals },
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+
+        if (type === 'search_blood_stock') {
+          const result = search_blood_stock({
+            blood_group: String(payload.blood_group || 'O+'),
+            component: typeof payload.component === 'string' ? payload.component : 'Whole Blood',
+            location: typeof payload.location === 'string' ? payload.location : 'Bengaluru',
+            units: typeof payload.units === 'number' ? payload.units : 1,
+          });
+          const cards: ChatRichPayload = { bloodCards: result.banks };
+          if (result.totalAvailable === 0) {
+            cards.donorAlertCard = alert_voluntary_donors({
+              blood_group: result.bloodGroup,
+              location: typeof payload.location === 'string' ? payload.location : 'Bengaluru',
+            });
+          }
+          const reply =
+            result.totalAvailable > 0
+              ? `Found ${result.totalAvailable} unit(s) of ${result.bloodGroup} ${result.component}. Tap Reserve to hold units directly.`
+              : `No ${result.bloodGroup} ${result.component} currently in stock—we alerted nearby voluntary donors right away.`;
+          res.json({
+            reply,
+            cards,
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+
+        if (type === 'reserve_blood_unit') {
+          const reserved = reserve_blood_unit({
+            bank_id: String(payload.bank_id || ''),
+            blood_group: String(payload.blood_group || 'O+'),
+            component: String(payload.component || 'Whole Blood'),
+            units: typeof payload.units === 'number' ? payload.units : 1,
+          });
+          if (!reserved.success || !reserved.bank) {
+            res.status(400).json({
+              reply: reserved.error || 'Could not reserve blood units.',
+              error: 'RESERVATION_FAILED',
+              bypassedLlm: true,
+            } satisfies ChatApiResponse);
+            return;
+          }
+          res.json({
+            reply:
+              language === 'hi'
+                ? `रक्त यूनिट रिज़र्व हो गई है! कोड: ${reserved.reservationCode} (${reserved.bank.bankName})।`
+                : `Blood unit reserved! Code ${reserved.reservationCode} at ${reserved.bank.bankName}. Please bring patient slip & ID.`,
+            cards: { bloodCards: [reserved.bank] },
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+
+        if (type === 'alert_voluntary_donors') {
+          const alert = alert_voluntary_donors({
+            blood_group: String(payload.blood_group || 'O-'),
+            location: String(payload.location || 'Bengaluru'),
+            hospital_name:
+              typeof payload.hospital_name === 'string' ? payload.hospital_name : undefined,
+          });
+          res.json({
+            reply: alert.message,
+            cards: { donorAlertCard: alert },
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+
+        if (type === 'register_or_find_blood_camp') {
+          const campResult = register_or_find_blood_camp({
+            blood_group: typeof payload.blood_group === 'string' ? payload.blood_group : 'O+',
+            location: typeof payload.location === 'string' ? payload.location : 'Bengaluru',
+            last_donation_date:
+              typeof payload.last_donation_date === 'string'
+                ? payload.last_donation_date
+                : undefined,
+          });
+          res.json({
+            reply: campResult.guidance,
+            cards: { bloodCampCard: campResult },
+            bypassedLlm: true,
+          } satisfies ChatApiResponse);
+          return;
+        }
+      }
+
+      const rawMessage = typeof body.message === 'string' ? body.message.trim() : '';
+      if (!rawMessage) {
+        res.status(400).json({
+          reply: 'Please enter a message.',
+          error: 'EMPTY_MESSAGE',
+        } satisfies ChatApiResponse);
+        return;
+      }
+
+      // ---------------------------------------------------------------------
+      // BYPASS #2: Urgent Emergency Keywords (Zero Delay, Zero Quota Burn)
+      // ---------------------------------------------------------------------
+      if (EMERGENCY_KEYWORD_REGEX.test(rawMessage)) {
+        const detectedCondition = detectEmergencyType(rawMessage);
+        const extractedLocation = extractInlineLocation(rawMessage);
+        const card = dispatch_ambulance({
+          location: extractedLocation,
+          emergency_type: detectedCondition,
+        });
+
+        const reply =
+          card.status === 'dispatched'
+            ? language === 'hi'
+              ? `आपातकाल पहचाना गया (${detectedCondition})। एम्बुलेंस ${card.unitCode} को ${card.location} भेजा गया है (ETA ${card.etaMinutes} मिनट)। तुरंत 108 या 112 पर भी कॉल करें।`
+              : `Emergency detected (${detectedCondition}). Ambulance ${card.unitCode} dispatched to ${card.location} (ETA ${card.etaMinutes} min). Call 108 or 112 immediately if critical.`
+            : language === 'hi'
+              ? `आपातकाल पहचाना गया (${detectedCondition})। कृपया तुरंत 108 या 112 पर कॉल करें और नीचे अपना पिकअप स्थान दर्ज करें ताकि एम्बुलेंस तुरंत भेजी जा सके।`
+              : `Urgent emergency detected (${detectedCondition}). Call 108 or 112 right away, and enter your exact pickup landmark below to dispatch an ambulance immediately.`;
+
+        res.json({
+          reply,
+          cards: { emergencyCard: card },
+          bypassedLlm: true,
+        } satisfies ChatApiResponse);
+        return;
+      }
+
+      // ---------------------------------------------------------------------
+      // Quota-Safe In-Memory Cache for Identical Standalone Searches (60s TTL)
+      // ---------------------------------------------------------------------
+      const trimmedHistory = Array.isArray(body.history) ? body.history.slice(-6) : [];
+      const isStandaloneLookup = trimmedHistory.length === 0;
+      const chatCacheKey = `chat:${language}:${rawMessage.toLowerCase()}`;
+
+      if (isStandaloneLookup) {
+        const cachedChat = getCachedValue<ChatApiResponse>(chatCacheKey);
+        if (cachedChat) {
+          res.json({ ...cachedChat, cached: true });
+          return;
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // Gemini Free Tier Call (`gemini-3.5-flash-lite` + 7 Tools + 6-msg Window)
+      // ---------------------------------------------------------------------
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          reply:
+            'SevaCare AI needs a GEMINI_API_KEY configured in the server environment (Settings > Secrets). You can still use the Emergency Ambulance and quick booking tools anytime.',
+          error: 'MISSING_API_KEY',
+        } satisfies ChatApiResponse);
+        return;
+      }
+
+      const model = getGeminiModel();
+      const contents: Content[] = trimmedHistory
+        .filter((m) => m && typeof m.text === 'string' && m.text.trim().length > 0)
+        .map((m) => ({
+          role: m.role === 'model' ? 'model' : 'user',
+          parts: [{ text: m.text.trim().slice(0, 600) }],
+        }));
+
+      const languageHint =
+        language === 'hi'
+          ? '\n[Reply in simple Hindi]'
+          : language === 'kn'
+            ? '\n[Reply in simple Kannada or simple English]'
+            : '';
+
+      contents.push({
+        role: 'user',
+        parts: [{ text: `${rawMessage.slice(0, 600)}${languageHint}` }],
+      });
+
+      const collectedCards: ChatRichPayload = {};
+      const config = {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        maxOutputTokens: 520,
+        tools: [{ functionDeclarations: SEVACARE_TOOL_DECLARATIONS }],
+      };
+
+      let response = await ai.models.generateContent({
+        model,
+        contents,
+        config,
+      });
+
+      // Up to 2 tool-calling rounds so search_hospitals -> get_doctor_slots works cleanly
+      for (let round = 0; round < 2; round++) {
+        const functionCalls = response.functionCalls;
+        if (!functionCalls || functionCalls.length === 0) {
+          break;
+        }
+
+        const modelTurn = response.candidates?.[0]?.content;
+        if (modelTurn) {
+          contents.push(modelTurn);
+        }
+
+        const responseParts = functionCalls.map((call) => {
+          const toolName = call.name || '';
+          const args = (call.args ?? {}) as Record<string, unknown>;
+          const toolResult = executeToolCall(toolName, args, collectedCards);
+          return {
+            functionResponse: {
+              id: call.id,
+              name: toolName,
+              response: toolResult,
+            },
+          };
+        });
+
+        contents.push({
+          role: 'user',
+          parts: responseParts,
+        });
+
+        response = await ai.models.generateContent({
+          model,
+          contents,
+          config,
+        });
+      }
+
+      const replyText =
+        response.text?.trim() ||
+        (Object.keys(collectedCards).length > 0
+          ? 'Here are the details I found for you. Please select an option below.'
+          : 'How can I help you with hospitals, blood banks, or emergency ambulances today?');
+
+      const finalResponse: ChatApiResponse = {
+        reply: replyText,
+        cards: Object.keys(collectedCards).length > 0 ? collectedCards : undefined,
+        bypassedLlm: false,
+      };
+
+      // Cache non-user-specific read lookups (skip caching bookings/dispatches)
+      if (
+        isStandaloneLookup &&
+        !collectedCards.bookingConfirmation &&
+        !collectedCards.emergencyCard &&
+        !collectedCards.donorAlertCard
+      ) {
+        setCachedValue(chatCacheKey, finalResponse);
+      }
+
+      res.json(finalResponse);
+    } catch (err) {
+      if (isRateLimitError(err)) {
+        res.status(429).json({
+          reply:
+            'SevaCare AI is temporarily busy on the free tier limit. Please wait a few seconds and tap Retry, or use the quick Hospital / Blood / Ambulance buttons.',
+          error: 'RATE_LIMITED',
+          retryAfterSeconds: 15,
+        } satisfies ChatApiResponse);
+        return;
+      }
+
+      if (isAuthError(err)) {
+        res.status(403).json({
+          reply:
+            'Gemini API key appears invalid or lacks permission. Please verify GEMINI_API_KEY in Settings > Secrets.',
+          error: 'API_KEY_INVALID',
+        } satisfies ChatApiResponse);
+        return;
+      }
+
+      console.error('[SevaCare Chat Error]', err);
+      res.status(500).json({
+        reply:
+          'Sorry, SevaCare AI hit a temporary connection error. Please try again in a moment.',
+        error: 'INTERNAL_ERROR',
+      } satisfies ChatApiResponse);
+    }
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, 'dist');
+    app.use(express.static(distPath));
+    app.get('/{*splat}', (_req, res) => {
+      const indexHtml = path.join(distPath, 'index.html');
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+      } else {
+        res.status(404).send('Build output not found. Run npm run build first.');
+      }
+    });
+  }
+
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`SevaCare server running on http://0.0.0.0:${port} (model: ${getGeminiModel()})`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start SevaCare server:', err);
+  process.exit(1);
+});

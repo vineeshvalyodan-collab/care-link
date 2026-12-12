@@ -3,18 +3,21 @@ import AmbulanceDispatch from './components/AmbulanceDispatch';
 import AppointmentBooking from './components/AppointmentBooking';
 import BloodDonation from './components/BloodDonation';
 import Navbar from './components/Navbar';
+import SevaCareChatWidget from './components/SevaCareChatWidget';
 import {
   INITIAL_AMBULANCES,
   INITIAL_BLOOD_REQUESTS,
   INITIAL_HOSPITALS,
 } from './data/mockData';
 import { TRANSLATIONS } from './i18n/translations';
+import type { ChatBookingConfirmationCard } from './types/chat';
 import {
   AmbulanceDispatchRecord,
   AmbulanceUnit,
   AppMode,
   AppointmentConfirmation,
   BloodRequest,
+  DepartmentId,
   EmergencyType,
   Hospital,
   Language,
@@ -150,6 +153,50 @@ export default function App() {
     setActiveDispatch(null);
   };
 
+  const mapSpecialtyToDepartment = (specialty: string): DepartmentId => {
+    const lower = specialty.toLowerCase();
+    if (lower.includes('cardio')) return 'cardiology';
+    if (lower.includes('ortho')) return 'orthopedics';
+    if (lower.includes('pediat')) return 'pediatrics';
+    if (lower.includes('neuro')) return 'neurology';
+    if (lower.includes('matern')) return 'maternity';
+    return 'general_medicine';
+  };
+
+  const handleChatBookingConfirmed = (chatBooking: ChatBookingConfirmationCard) => {
+    const deptId = mapSpecialtyToDepartment(chatBooking.specialty);
+    const confirmation: AppointmentConfirmation = {
+      tokenId: chatBooking.tokenId,
+      hospitalId: chatBooking.hospitalId,
+      hospitalName: chatBooking.hospitalName,
+      hospitalArea: 'Bengaluru',
+      departmentId: deptId,
+      patientName: chatBooking.patientName,
+      age: 30,
+      phone: chatBooking.phone,
+      timeSlot: chatBooking.slotTime,
+      bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setBookings((prev) => [confirmation, ...prev]);
+    setHospitals((prev) =>
+      prev.map((hospital) => {
+        if (hospital.id !== chatBooking.hospitalId) return hospital;
+        return {
+          ...hospital,
+          departments: hospital.departments.map((dept) => {
+            if (dept.departmentId !== deptId) return dept;
+            return {
+              ...dept,
+              slotsAvailable: Math.max(0, dept.slotsAvailable - 1),
+              timeSlots: dept.timeSlots.filter((s) => s !== chatBooking.slotTime),
+            };
+          }),
+        };
+      })
+    );
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       <Navbar
@@ -160,7 +207,7 @@ export default function App() {
         t={t}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24">
         {activeMode === 'appointments' && (
           <AppointmentBooking
             hospitals={hospitals}
@@ -193,6 +240,11 @@ export default function App() {
           />
         )}
       </main>
+
+      <SevaCareChatWidget
+        language={language}
+        onChatBookingConfirmed={handleChatBookingConfirmed}
+      />
     </div>
   );
 }
