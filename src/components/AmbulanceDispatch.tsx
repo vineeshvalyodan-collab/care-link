@@ -135,11 +135,11 @@ export default function AmbulanceDispatch({
       <div className="max-w-2xl">
         <h1
           id="ambulance-heading"
-          className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900"
+          className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-slate-100"
         >
           {t.ambulance.heading}
         </h1>
-        <p className="mt-1.5 text-sm sm:text-base text-slate-600">{t.ambulance.subheading}</p>
+        <p className="mt-1.5 text-sm sm:text-base text-[#475569] dark:text-slate-400">{t.ambulance.subheading}</p>
       </div>
 
       {/* Main 2-column Emergency Workspace */}
@@ -148,18 +148,18 @@ export default function AmbulanceDispatch({
         <div className="lg:col-span-7 space-y-5">
           {activeDispatch ? (
             <div
-              className={`bg-white border-2 rounded-xl overflow-hidden ${
+              className={`bg-white dark:bg-[#0F172A] border-2 rounded-xl overflow-hidden ${
                 activeDispatch.state === 'active'
-                  ? 'border-red-700'
-                  : 'border-emerald-600'
+                  ? 'border-[#E11D48]'
+                  : 'border-[#10B981]'
               }`}
             >
               {/* Status Banner Header */}
               <div
                 className={`px-6 py-4 flex items-center justify-between gap-4 ${
                   activeDispatch.state === 'active'
-                    ? 'bg-red-700 text-white'
-                    : 'bg-emerald-700 text-white'
+                    ? 'bg-[#E11D48] text-white'
+                    : 'bg-[#10B981] text-white'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -181,31 +181,31 @@ export default function AmbulanceDispatch({
 
               <div className="p-6 space-y-5">
                 {/* Key Dispatch Metrics Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-5 border-b border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {t.ambulance.dispatchCard.dispatchId}
                     </p>
-                    <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
+                    <p className="mt-1 font-mono text-lg font-bold text-[#0F172A] dark:text-slate-100 tabular-nums">
                       {activeDispatch.dispatchId}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {t.ambulance.dispatchCard.assignedUnit}
                     </p>
-                    <p className="mt-1 font-mono text-lg font-bold text-red-700 tabular-nums">
+                    <p className="mt-1 font-mono text-lg font-bold text-[#E11D48] dark:text-[#FB7185] tabular-nums">
                       {activeDispatch.unitCode} · {activeDispatch.vehicleType}
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
                       {t.ambulance.vehicleTypes[activeDispatch.vehicleType].label}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {t.ambulance.dispatchCard.estimatedArrival}
                     </p>
-                    <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
+                    <p className="mt-1 font-mono text-lg font-bold text-[#0F172A] dark:text-slate-100 tabular-nums">
                       {activeDispatch.state === 'arrived'
                         ? t.ambulance.dispatchCard.arrivedHeading
                         : `${activeDispatch.etaMinutes} ${t.ambulance.etaMinutes}`}
@@ -214,29 +214,29 @@ export default function AmbulanceDispatch({
                 </div>
 
                 {/* Details Summary */}
-                <dl className="divide-y divide-slate-100 text-sm">
+                <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                   <div className="py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-slate-500">{t.ambulance.dispatchCard.patient}</dt>
-                    <dd className="font-semibold text-slate-900">
+                    <dt className="text-slate-500 dark:text-slate-400">{t.ambulance.dispatchCard.patient}</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
                       {activeDispatch.patientName} ·{' '}
                       <span className="font-mono tabular-nums">{activeDispatch.phone}</span>
                     </dd>
                   </div>
                   <div className="py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-slate-500">{t.ambulance.dispatchCard.emergency}</dt>
-                    <dd className="font-semibold text-red-800">
+                    <dt className="text-slate-500 dark:text-slate-400">{t.ambulance.dispatchCard.emergency}</dt>
+                    <dd className="font-semibold text-[#E11D48] dark:text-[#FB7185]">
                       {t.ambulance.emergencyTypes[activeDispatch.emergencyType]}
                     </dd>
                   </div>
                   <div className="py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-slate-500">{t.ambulance.dispatchCard.pickup}</dt>
-                    <dd className="font-semibold text-slate-900 sm:text-right">
+                    <dt className="text-slate-500 dark:text-slate-400">{t.ambulance.dispatchCard.pickup}</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-slate-100 sm:text-right">
                       {activeDispatch.pickupLocation}
                     </dd>
                   </div>
                   <div className="py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-slate-500">{t.ambulance.dispatchCard.destination}</dt>
-                    <dd className="font-semibold text-slate-900 sm:text-right">
+                    <dt className="text-slate-500 dark:text-slate-400">{t.ambulance.dispatchCard.destination}</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-slate-100 sm:text-right">
                       {activeDispatch.destinationHospital}
                     </dd>
                   </div>
@@ -249,16 +249,16 @@ export default function AmbulanceDispatch({
                       <div
                         role="alertdialog"
                         aria-labelledby="cancel-dispatch-prompt"
-                        className="bg-amber-50 border border-amber-300 rounded-xl p-4 space-y-3"
+                        className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl p-4 space-y-3"
                       >
                         <div className="flex items-start gap-2.5">
                           <AlertTriangle
-                            className="w-5 h-5 text-amber-700 shrink-0 mt-0.5"
+                            className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
                           <p
                             id="cancel-dispatch-prompt"
-                            className="text-sm font-semibold text-amber-950"
+                            className="text-sm font-semibold text-amber-950 dark:text-amber-200"
                           >
                             {t.ambulance.dispatchCard.cancelConfirmPrompt}
                           </p>
@@ -267,14 +267,14 @@ export default function AmbulanceDispatch({
                           <button
                             type="button"
                             onClick={() => setConfirmingCancel(false)}
-                            className="px-4 py-2.5 min-h-[44px] rounded-lg bg-white border border-slate-300 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                            className="px-4 py-2.5 min-h-[44px] rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
                           >
                             {t.ambulance.dispatchCard.keepActive}
                           </button>
                           <button
                             type="button"
                             onClick={handleConfirmCancel}
-                            className="px-4 py-2.5 min-h-[44px] rounded-lg bg-red-700 text-white text-sm font-semibold hover:bg-red-800"
+                            className="px-4 py-2.5 min-h-[44px] rounded-lg bg-[#E11D48] text-white text-sm font-semibold hover:bg-[#BE123C]"
                           >
                             {t.ambulance.dispatchCard.confirmCancel}
                           </button>
@@ -285,7 +285,7 @@ export default function AmbulanceDispatch({
                         <button
                           type="button"
                           onClick={handleMarkArrivedClick}
-                          className="min-h-[48px] px-5 py-3 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors inline-flex items-center justify-center gap-2"
+                          className="min-h-[48px] px-5 py-3 rounded-lg bg-[#10B981] text-white text-sm font-semibold hover:bg-[#059669] transition-colors inline-flex items-center justify-center gap-2"
                         >
                           <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>{t.ambulance.dispatchCard.markArrived}</span>
@@ -293,7 +293,7 @@ export default function AmbulanceDispatch({
                         <button
                           type="button"
                           onClick={() => setConfirmingCancel(true)}
-                          className="min-h-[48px] px-5 py-3 rounded-lg bg-white border-2 border-red-200 text-red-800 text-sm font-semibold hover:bg-red-50 hover:border-red-300 transition-colors inline-flex items-center justify-center gap-2"
+                          className="min-h-[48px] px-5 py-3 rounded-lg bg-white dark:bg-slate-800 border-2 border-[#FFE4E6] dark:border-[#E11D48]/40 text-[#E11D48] dark:text-[#FB7185] text-sm font-semibold hover:bg-[#FFE4E6]/60 dark:hover:bg-[#E11D48]/15 hover:border-[#E11D48]/50 transition-colors inline-flex items-center justify-center gap-2"
                         >
                           <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>{t.ambulance.dispatchCard.cancelDispatch}</span>
@@ -303,13 +303,13 @@ export default function AmbulanceDispatch({
                   </div>
                 ) : (
                   <div className="pt-2 space-y-4">
-                    <p className="text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
+                    <p className="text-sm text-emerald-950 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-[#10B981]/35 rounded-lg px-4 py-3">
                       {t.ambulance.dispatchCard.arrivedNotice}
                     </p>
                     <button
                       type="button"
                       onClick={onStartNewRequest}
-                      className="w-full min-h-[46px] px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors"
+                      className="w-full min-h-[46px] px-5 py-2.5 rounded-lg bg-[#0F172A] dark:bg-slate-700 text-white text-sm font-semibold hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors"
                     >
                       {t.ambulance.dispatchCard.newRequestButton}
                     </button>
@@ -319,9 +319,9 @@ export default function AmbulanceDispatch({
             </div>
           ) : (
             /* High-Contrast Emergency Request Form */
-            <div className="bg-white border-2 border-red-200 rounded-xl overflow-hidden">
-              <div className="bg-slate-900 text-white px-6 py-4 flex items-center gap-3">
-                <Siren className="w-5 h-5 text-red-400 shrink-0" aria-hidden="true" />
+            <div className="bg-white dark:bg-[#0F172A] border-2 border-[#E11D48]/30 dark:border-[#E11D48]/40 rounded-xl overflow-hidden">
+              <div className="bg-[#0F172A] dark:bg-[#020617] text-white px-6 py-4 flex items-center gap-3 border-b border-slate-800">
+                <Siren className="w-5 h-5 text-[#E11D48] shrink-0" aria-hidden="true" />
                 <h2 className="text-lg font-bold">{t.ambulance.formTitle}</h2>
               </div>
 
@@ -329,7 +329,7 @@ export default function AmbulanceDispatch({
                 {noUnitsError && (
                   <div
                     role="alert"
-                    className="bg-amber-50 border border-amber-300 rounded-lg p-3.5 text-sm font-medium text-amber-950"
+                    className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-lg p-3.5 text-sm font-medium text-amber-950 dark:text-amber-200"
                   >
                     {t.ambulance.noUnitsAvailable}
                   </div>
@@ -337,8 +337,8 @@ export default function AmbulanceDispatch({
 
                 {/* Emergency Type Large Tappable Buttons */}
                 <div>
-                  <span className="block text-sm font-bold text-slate-900 mb-2">
-                    {t.ambulance.emergencyType} <span className="text-red-700">*</span>
+                  <span className="block text-sm font-bold text-[#0F172A] dark:text-slate-100 mb-2">
+                    {t.ambulance.emergencyType} <span className="text-[#E11D48] dark:text-[#FB7185]">*</span>
                   </span>
                   <div
                     className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
@@ -356,13 +356,13 @@ export default function AmbulanceDispatch({
                           aria-pressed={isSelected}
                           className={`min-h-[52px] px-4 py-3 rounded-lg border-2 text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
                             isSelected
-                              ? 'bg-red-700 text-white border-red-700'
-                              : 'bg-white text-slate-800 border-slate-200 hover:border-red-400 hover:bg-red-50/50'
+                              ? 'bg-[#E11D48] text-white border-[#E11D48]'
+                              : 'bg-white dark:bg-slate-800/80 text-[#0F172A] dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-[#E11D48]/50 hover:bg-[#FFE4E6]/40 dark:hover:bg-[#E11D48]/15'
                           }`}
                         >
                           <Icon
                             className={`w-5 h-5 shrink-0 ${
-                              isSelected ? 'text-white' : 'text-red-700'
+                              isSelected ? 'text-white' : 'text-[#E11D48] dark:text-[#FB7185]'
                             }`}
                             aria-hidden="true"
                           />
@@ -378,9 +378,9 @@ export default function AmbulanceDispatch({
                   <div>
                     <label
                       htmlFor="amb-patient-name"
-                      className="block text-sm font-bold text-slate-900 mb-1.5"
+                      className="block text-sm font-bold text-[#0F172A] dark:text-slate-200 mb-1.5"
                     >
-                      {t.ambulance.patientName} <span className="text-red-700">*</span>
+                      {t.ambulance.patientName} <span className="text-[#E11D48] dark:text-[#FB7185]">*</span>
                     </label>
                     <input
                       id="amb-patient-name"
@@ -393,14 +393,14 @@ export default function AmbulanceDispatch({
                       }}
                       placeholder={t.ambulance.patientNamePlaceholder}
                       aria-invalid={Boolean(errors.patientName)}
-                      className={`w-full min-h-[48px] px-4 py-3 rounded-lg border text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                      className={`w-full min-h-[48px] px-4 py-3 rounded-lg border text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 ${
                         errors.patientName
-                          ? 'border-red-600 focus:border-red-600 focus:ring-red-600/20 bg-red-50/30'
-                          : 'border-slate-300 focus:border-red-700 focus:ring-red-700/20 bg-white'
+                          ? 'border-[#E11D48] focus:border-[#E11D48] focus:ring-[#E11D48]/20 bg-[#FFE4E6]/30 dark:bg-[#E11D48]/10'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-[#E11D48] focus:ring-[#E11D48]/20 bg-white dark:bg-slate-800'
                       }`}
                     />
                     {errors.patientName && (
-                      <p className="mt-1 text-xs font-semibold text-red-700" role="alert">
+                      <p className="mt-1 text-xs font-semibold text-[#E11D48] dark:text-[#FB7185]" role="alert">
                         {errors.patientName}
                       </p>
                     )}
@@ -409,13 +409,13 @@ export default function AmbulanceDispatch({
                   <div>
                     <label
                       htmlFor="amb-phone"
-                      className="block text-sm font-bold text-slate-900 mb-1.5"
+                      className="block text-sm font-bold text-[#0F172A] dark:text-slate-200 mb-1.5"
                     >
-                      {t.ambulance.phone} <span className="text-red-700">*</span>
+                      {t.ambulance.phone} <span className="text-[#E11D48] dark:text-[#FB7185]">*</span>
                     </label>
                     <div className="relative">
                       <Phone
-                        className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -428,15 +428,15 @@ export default function AmbulanceDispatch({
                         }}
                         placeholder={t.ambulance.phonePlaceholder}
                         aria-invalid={Boolean(errors.phone)}
-                        className={`w-full min-h-[48px] pl-10 pr-4 py-3 rounded-lg border text-sm font-mono text-slate-900 tabular-nums placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                        className={`w-full min-h-[48px] pl-10 pr-4 py-3 rounded-lg border text-sm font-mono text-[#0F172A] dark:text-slate-100 tabular-nums placeholder:font-sans placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 ${
                           errors.phone
-                            ? 'border-red-600 focus:border-red-600 focus:ring-red-600/20 bg-red-50/30'
-                            : 'border-slate-300 focus:border-red-700 focus:ring-red-700/20 bg-white'
+                            ? 'border-[#E11D48] focus:border-[#E11D48] focus:ring-[#E11D48]/20 bg-[#FFE4E6]/30 dark:bg-[#E11D48]/10'
+                            : 'border-slate-300 dark:border-slate-700 focus:border-[#E11D48] focus:ring-[#E11D48]/20 bg-white dark:bg-slate-800'
                         }`}
                       />
                     </div>
                     {errors.phone && (
-                      <p className="mt-1 text-xs font-semibold text-red-700" role="alert">
+                      <p className="mt-1 text-xs font-semibold text-[#E11D48] dark:text-[#FB7185]" role="alert">
                         {errors.phone}
                       </p>
                     )}
@@ -447,13 +447,13 @@ export default function AmbulanceDispatch({
                 <div>
                   <label
                     htmlFor="amb-pickup"
-                    className="block text-sm font-bold text-slate-900 mb-1.5"
+                    className="block text-sm font-bold text-[#0F172A] dark:text-slate-200 mb-1.5"
                   >
-                    {t.ambulance.pickupLocation} <span className="text-red-700">*</span>
+                    {t.ambulance.pickupLocation} <span className="text-[#E11D48] dark:text-[#FB7185]">*</span>
                   </label>
                   <div className="relative">
                     <MapPin
-                      className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -467,15 +467,15 @@ export default function AmbulanceDispatch({
                       }}
                       placeholder={t.ambulance.pickupPlaceholder}
                       aria-invalid={Boolean(errors.pickupLocation)}
-                      className={`w-full min-h-[48px] pl-10 pr-4 py-3 rounded-lg border text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                      className={`w-full min-h-[48px] pl-10 pr-4 py-3 rounded-lg border text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 ${
                         errors.pickupLocation
-                          ? 'border-red-600 focus:border-red-600 focus:ring-red-600/20 bg-red-50/30'
-                          : 'border-slate-300 focus:border-red-700 focus:ring-red-700/20 bg-white'
+                          ? 'border-[#E11D48] focus:border-[#E11D48] focus:ring-[#E11D48]/20 bg-[#FFE4E6]/30 dark:bg-[#E11D48]/10'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-[#E11D48] focus:ring-[#E11D48]/20 bg-white dark:bg-slate-800'
                       }`}
                     />
                   </div>
                   {errors.pickupLocation && (
-                    <p className="mt-1 text-xs font-semibold text-red-700" role="alert">
+                    <p className="mt-1 text-xs font-semibold text-[#E11D48] dark:text-[#FB7185]" role="alert">
                       {errors.pickupLocation}
                     </p>
                   )}
@@ -485,7 +485,7 @@ export default function AmbulanceDispatch({
                 <div>
                   <label
                     htmlFor="amb-destination"
-                    className="block text-sm font-bold text-slate-900 mb-1.5"
+                    className="block text-sm font-bold text-[#0F172A] dark:text-slate-200 mb-1.5"
                   >
                     {t.ambulance.destinationHospital}
                   </label>
@@ -493,7 +493,7 @@ export default function AmbulanceDispatch({
                     id="amb-destination"
                     value={destinationHospital}
                     onChange={(e) => setDestinationHospital(e.target.value)}
-                    className="w-full min-h-[48px] px-4 py-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:border-red-700 focus:ring-2 focus:ring-red-700/20 focus:outline-none"
+                    className="w-full min-h-[48px] px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-[#0F172A] dark:text-slate-100 focus:border-[#E11D48] focus:ring-2 focus:ring-[#E11D48]/20 focus:outline-none"
                   >
                     <option value="nearest">{t.ambulance.nearestHospitalOption}</option>
                     {hospitals.map((hospital) => (
@@ -508,10 +508,10 @@ export default function AmbulanceDispatch({
                 <button
                   type="submit"
                   disabled={availableUnitsCount === 0}
-                  className={`w-full min-h-[54px] px-6 py-3.5 rounded-lg text-base font-bold transition-colors inline-flex items-center justify-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 ${
+                  className={`w-full min-h-[54px] px-6 py-3.5 rounded-lg text-base font-bold transition-colors inline-flex items-center justify-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48] ${
                     availableUnitsCount > 0
-                      ? 'bg-red-700 text-white hover:bg-red-800'
-                      : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                      ? 'bg-[#E11D48] text-white hover:bg-[#BE123C]'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
                   }`}
                 >
                   <Siren className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -525,8 +525,8 @@ export default function AmbulanceDispatch({
         {/* Right: Nearby Ambulance Units Fleet */}
         <aside className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-slate-900">{t.ambulance.fleetTitle}</h2>
-            <span className="text-sm font-semibold text-emerald-800 tabular-nums">
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-slate-100">{t.ambulance.fleetTitle}</h2>
+            <span className="text-sm font-semibold text-[#059669] dark:text-[#34D399] tabular-nums">
               {availableUnitsCount} / {ambulances.length} {t.ambulance.statuses.available}
             </span>
           </div>
@@ -540,10 +540,10 @@ export default function AmbulanceDispatch({
               return (
                 <article
                   key={unit.id}
-                  className={`bg-white border rounded-xl p-4 sm:p-5 transition-colors ${
+                  className={`bg-white dark:bg-[#0F172A] border rounded-xl p-4 sm:p-5 transition-colors ${
                     isAssignedHere
-                      ? 'border-red-600 bg-red-50/30'
-                      : 'border-slate-200'
+                      ? 'border-[#E11D48] bg-[#FFE4E6]/35 dark:bg-[#E11D48]/15'
+                      : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -551,45 +551,45 @@ export default function AmbulanceDispatch({
                       <div
                         className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
                           isAvailable
-                            ? 'bg-slate-100 text-slate-800'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#10B981]'
                             : isDispatched
-                              ? 'bg-red-700 text-white'
-                              : 'bg-amber-100 text-amber-800'
+                              ? 'bg-[#E11D48] text-white'
+                              : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                         }`}
                       >
                         <Ambulance className="w-5 h-5" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-mono text-base font-bold text-slate-900 tabular-nums">
+                          <h3 className="font-mono text-base font-bold text-[#0F172A] dark:text-slate-100 tabular-nums">
                             {unit.unitCode}
                           </h3>
-                          <span aria-hidden="true" className="text-slate-300">
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                             ·
                           </span>
-                          <span className="font-mono text-xs font-bold text-slate-700">
+                          <span className="font-mono text-xs font-bold text-[#475569] dark:text-slate-400">
                             {t.ambulance.vehicleTypes[unit.vehicleType].short}
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                        <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 mt-0.5">
                           {t.ambulance.vehicleTypes[unit.vehicleType].label}
                         </p>
                       </div>
                     </div>
 
-                    {/* Explicit Status Icon + Text (No hue-only or pulsing dots) */}
+                    {/* Explicit Status Icon + Text */}
                     <div className="text-right shrink-0">
                       <span
                         className={`inline-flex items-center gap-1.5 text-xs font-bold ${
                           isAvailable
-                            ? 'text-emerald-800'
+                            ? 'text-[#059669] dark:text-[#34D399]'
                             : isDispatched
-                              ? 'text-red-700'
-                              : 'text-amber-800'
+                              ? 'text-[#E11D48] dark:text-[#FB7185]'
+                              : 'text-amber-800 dark:text-amber-400'
                         }`}
                       >
                         {isAvailable ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" aria-hidden="true" />
                         ) : isDispatched ? (
                           <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         ) : (
@@ -601,13 +601,13 @@ export default function AmbulanceDispatch({
                   </div>
 
                   {/* Base Area & ETA Row */}
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs sm:text-sm">
-                    <span className="text-slate-600">
+                  <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                    <span className="text-[#475569] dark:text-slate-400">
                       {t.ambulance.baseAreaLabel}:{' '}
-                      <strong className="font-semibold text-slate-800">{unit.baseArea}</strong>
+                      <strong className="font-semibold text-[#0F172A] dark:text-slate-200">{unit.baseArea}</strong>
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono font-bold text-slate-900 tabular-nums">
-                      <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#0F172A] dark:text-slate-100 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
                       <span>
                         {unit.etaMinutes} {t.ambulance.etaMinutes}
                       </span>

@@ -1,33 +1,75 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Content } from '@google/genai';
+import {
+  claimInitialAuthorityAccount,
+  getAuthorityAuthStatus,
+  requireAuthority,
+  revokeBearerToken,
+  verifyAuthorityLogin,
+  type AuthorityRequest,
+} from './server/authorityAuth.ts';
 import { getGeminiClient, getGeminiModel } from './server/geminiClient.ts';
 import {
   alert_voluntary_donors,
+  authorityAddAmbulance,
+  authorityAddHospital,
+  authorityDeactivateHospital,
+  authorityRemoveAmbulance,
+  authoritySuspendDonor,
   book_appointment,
   dispatch_ambulance,
   get_doctor_slots,
+  getAuthorityOverview,
   getCachedValue,
+  getPublicActiveCatalog,
+  listSectionFeedback,
   register_or_find_blood_camp,
   reserve_blood_unit,
   search_blood_stock,
   search_hospitals,
   SEVACARE_TOOL_DECLARATIONS,
   setCachedValue,
+  submitSectionFeedback,
 } from './server/sevacareService.ts';
+import { saveAppointmentToSupabase } from './server/supabaseClient.ts';
+import type { FeedbackSection } from './src/types/authority.ts';
 import type {
   ChatApiResponse,
   ChatHistoryItem,
   ChatRichPayload,
 } from './src/types/chat.ts';
+import type { AppointmentConfirmation, DepartmentId } from './src/types/healthcare.ts';
+
+const VALID_DEPARTMENTS = new Set<DepartmentId>([
+  'general_medicine',
+  'cardiology',
+  'orthopedics',
+  'pediatrics',
+  'neurology',
+  'maternity',
+]);
+
+function mapSpecialtyToDeptId(specialty: string): DepartmentId {
+  const lower = specialty.toLowerCase();
+  if (lower.includes('cardio')) return 'cardiology';
+  if (lower.includes('ortho')) return 'orthopedics';
+  if (lower.includes('pediat')) return 'pediatrics';
+  if (lower.includes('neuro')) return 'neurology';
+  if (lower.includes('matern') || lower.includes('gyn') || lower.includes('obstet')) {
+    return 'maternity';
+  }
+  return 'general_medicine';
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const SYSTEM_INSTRUCTION = `You are SevaCare Assistant for India, helping everyday and low-income patients find ambulances, affordable/insurance hospitals, doctor slots, and blood banks.
+const SYSTEM_INSTRUCTION = `You are ApnaCare Assistant for India, helping everyday and low-income patients find ambulances, affordable/insurance hospitals, doctor slots, and blood banks.
 
 Rules:
 1. Never diagnose illness or prescribe medicine. Keep replies short, calm, and mobile-friendly.
@@ -218,6 +260,448 @@ async function startServer() {
     res.json({ ok: true, model: getGeminiModel() });
   });
 
+  // -------------------------------------------------------------------------
+  // Public Active Catalog (Syncs Authority Add/Deactivate changes to Main UI)
+  // -------------------------------------------------------------------------
+  app.get('/api/public/catalog', (_req, res) => {
+    res.json(getPublicActiveCatalog());
+  });
+
+  // -------------------------------------------------------------------------
+  // Appointment Booking -> Supabase Backend Persistence (Zero Gemini API Calls)
+  // -------------------------------------------------------------------------
+  app.post('/api/appointments', async (req, res) => {
+    const body = req.body as {
+      hospitalId?: unknown;
+      hospitalName?: unknown;
+      hospitalArea?: unknown;
+      departmentId?: unknown;
+      patientName?: unknown;
+      age?: unknown;
+      phone?: unknown;
+      timeSlot?: unknown;
+    };
+
+    const hospitalId = typeof body.hospitalId === 'string' ? body.hospitalId.trim() : '';
+    const hospitalName = typeof body.hospitalName === 'string' ? body.hospitalName.trim() : '';
+    const hospitalArea = typeof body.hospitalArea === 'string' ? body.hospitalArea.trim() : '';
+    const departmentId = typeof body.departmentId === 'string' ? body.departmentId.trim() : '';
+    const patientName = typeof body.patientName === 'string' ? body.patientName.trim() : '';
+    const age = Number(body.age);
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    const cleanedPhone = phone.replace(/\D/g, '');
+    const timeSlot = typeof body.timeSlot === 'string' ? body.timeSlot.trim() : '';
+
+    if (!hospitalId || hospitalId.length > 80 || hospitalName.length < 2 || hospitalName.length > 160) {
+      res.status(400).json({
+        ok: false,
+        error: 'INVALID_HOSPITAL',
+        message: 'Valid hospital details are required.',
+      });
+      return;
+    }
+
+    if (!VALID_DEPARTMENTS.has(departmentId as DepartmentId)) {
+      res.status(400).json({
+        ok: false,
+        error: 'INVALID_DEPARTMENT',
+        message: 'Please select a valid medical department.',
+      });
+      return;
+    }
+
+    if (patientName.length < 2 || patientName.length > 120) {
+      res.status(400).json({
+        ok: false,
+        error: 'INVALID_PATIENT_NAME',
+        message: 'Patient name must be between 2 and 120 characters.',
+      });
+      return;
+    }
+
+    if (!Number.isInteger(age) || age < 1 || age > 120) {
+      res.status(400).json({
+        ok: false,
+        error: 'INVALID_AGE',
+        message: 'Age must be a whole number between 1 and 120.',
+      });
+      return;
+    }
+
+    if (cleanedPhone.length < 10 || cleanedPhone.length > 15) {
+      res.status(400).json({
+        ok: false,
+        error: 'INVALID_PHONE',
+        message: 'Please enter a valid 10-digit phone number.',
+      });
+      return;
+    }
+
+    if (!timeSlot || timeSlot.length > 40) {
+      res.status(400).json({
+        ok: false,
+        error: 'INVALID_TIME_SLOT',
+        message: 'Please select a valid preferred time slot.',
+      });
+      return;
+    }
+
+    const tokenId = `SC-${crypto.randomInt(2000, 9999)}`;
+    const bookedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const saveResult = await saveAppointmentToSupabase({
+      token_id: tokenId,
+      hospital_id: hospitalId,
+      hospital_name: hospitalName,
+      hospital_area: hospitalArea.slice(0, 120),
+      department_id: departmentId,
+      patient_name: patientName,
+      age,
+      phone,
+      time_slot: timeSlot,
+      booked_at: bookedAt,
+      source: 'web_form',
+    });
+
+    if (!saveResult.ok) {
+      const statusCode =
+        saveResult.code === 'NOT_CONFIGURED' ||
+        saveResult.code === 'TABLE_MISSING' ||
+        saveResult.code === 'AUTH_ERROR' ||
+        saveResult.code === 'RLS_BLOCKED'
+          ? 400
+          : 500;
+      res.status(statusCode).json({
+        ok: false,
+        error: saveResult.code || 'SUPABASE_ERROR',
+        message: saveResult.message || 'Unable to save appointment to Supabase.',
+      });
+      return;
+    }
+
+    const confirmation: AppointmentConfirmation = {
+      tokenId,
+      hospitalId,
+      hospitalName,
+      hospitalArea,
+      departmentId: departmentId as DepartmentId,
+      patientName,
+      age,
+      phone,
+      timeSlot,
+      bookedAt,
+    };
+
+    res.status(201).json({
+      ok: true,
+      savedToSupabase: true,
+      confirmation,
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Section-Wise User Feedback Submission (Zero Gemini API Calls)
+  // -------------------------------------------------------------------------
+  app.post('/api/feedback/:section', (req, res) => {
+    const rawSection = req.params.section;
+    if (rawSection !== 'ambulance' && rawSection !== 'hospital' && rawSection !== 'blood') {
+      res.status(400).json({ error: 'INVALID_SECTION', message: 'Invalid feedback section.' });
+      return;
+    }
+
+    const body = req.body as {
+      rating?: unknown;
+      category?: unknown;
+      comment?: unknown;
+      reporterName?: unknown;
+      referenceLabel?: unknown;
+    };
+
+    const rating = Number(body.rating);
+    const category = typeof body.category === 'string' ? body.category.trim() : '';
+    const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
+    const reporterName = typeof body.reporterName === 'string' ? body.reporterName.trim() : '';
+    const referenceLabel =
+      typeof body.referenceLabel === 'string' ? body.referenceLabel.trim() : '';
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      res.status(400).json({ error: 'INVALID_RATING', message: 'Rating must be between 1 and 5.' });
+      return;
+    }
+    if (category.length < 2) {
+      res.status(400).json({ error: 'INVALID_CATEGORY', message: 'Please select a feedback category.' });
+      return;
+    }
+    if (comment.length < 5 || comment.length > 600) {
+      res.status(400).json({
+        error: 'INVALID_COMMENT',
+        message: 'Please provide feedback details (5 to 600 characters).',
+      });
+      return;
+    }
+
+    const entry = submitSectionFeedback({
+      section: rawSection as FeedbackSection,
+      rating,
+      category,
+      comment,
+      reporterName: reporterName || undefined,
+      referenceLabel: referenceLabel || undefined,
+    });
+
+    res.status(201).json({ ok: true, entry });
+  });
+
+  // -------------------------------------------------------------------------
+  // Authority Authentication & First-Run Setup (Zero Gemini API Calls)
+  // -------------------------------------------------------------------------
+  app.get('/api/authority/status', (_req, res) => {
+    res.json(getAuthorityAuthStatus());
+  });
+
+  app.post('/api/authority/setup', (req, res) => {
+    const body = req.body as { officerName?: unknown; passcode?: unknown };
+    const officerName = typeof body.officerName === 'string' ? body.officerName : '';
+    const passcode = typeof body.passcode === 'string' ? body.passcode : '';
+    const result = claimInitialAuthorityAccount(officerName, passcode);
+    if (!result.ok) {
+      res.status(result.status).json({ error: 'SETUP_REJECTED', message: result.error });
+      return;
+    }
+    res.status(201).json({ ok: true, session: result.session });
+  });
+
+  app.post('/api/authority/login', (req, res) => {
+    const body = req.body as { officerName?: unknown; passcode?: unknown };
+    const officerName = typeof body.officerName === 'string' ? body.officerName : '';
+    const passcode = typeof body.passcode === 'string' ? body.passcode : '';
+    const result = verifyAuthorityLogin(officerName, passcode);
+    if (!result.ok) {
+      res.status(result.status).json({ error: 'AUTH_FAILED', message: result.error });
+      return;
+    }
+    res.json({ ok: true, session: result.session });
+  });
+
+  app.post('/api/authority/logout', (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      revokeBearerToken(authHeader.slice('Bearer '.length).trim());
+    }
+    res.json({ ok: true });
+  });
+
+  // -------------------------------------------------------------------------
+  // Protected Authority Console Endpoints (Role-Checked + Audit Logged)
+  // -------------------------------------------------------------------------
+  app.get('/api/authority/overview', requireAuthority, (_req: AuthorityRequest, res) => {
+    res.json(getAuthorityOverview());
+  });
+
+  app.post('/api/authority/hospitals', requireAuthority, (req: AuthorityRequest, res) => {
+    const body = req.body as {
+      hospitalName?: unknown;
+      city?: unknown;
+      area?: unknown;
+      pinCode?: unknown;
+      specialty?: unknown;
+      doctorName?: unknown;
+      insuranceAccepted?: unknown;
+      estimatedFeeInr?: unknown;
+      slots?: unknown;
+    };
+
+    const hospitalName = typeof body.hospitalName === 'string' ? body.hospitalName.trim() : '';
+    const city = typeof body.city === 'string' ? body.city.trim() : '';
+    const area = typeof body.area === 'string' ? body.area.trim() : '';
+    const pinCode = typeof body.pinCode === 'string' ? body.pinCode.trim() : '';
+    const specialty = typeof body.specialty === 'string' ? body.specialty.trim() : '';
+    const doctorName = typeof body.doctorName === 'string' ? body.doctorName.trim() : '';
+    const fee = Number(body.estimatedFeeInr);
+
+    if (hospitalName.length < 3 || city.length < 2 || area.length < 2 || specialty.length < 2) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Hospital name, city, area, and specialty are required.',
+      });
+      return;
+    }
+    if (Number.isNaN(fee) || fee < 0 || fee > 50000) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Fee must be 0 (for Free/Govt) or a valid INR amount.',
+      });
+      return;
+    }
+
+    const insuranceAccepted = Array.isArray(body.insuranceAccepted)
+      ? body.insuranceAccepted.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : [];
+    const slots = Array.isArray(body.slots)
+      ? body.slots.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : [];
+
+    const created = authorityAddHospital(
+      {
+        hospitalName,
+        city,
+        area,
+        pinCode,
+        specialty,
+        doctorName,
+        insuranceAccepted,
+        estimatedFeeInr: fee,
+        slots,
+      },
+      req.authority!.officerName
+    );
+    res.status(201).json({ ok: true, ...created });
+  });
+
+  app.post(
+    '/api/authority/hospitals/:hospitalId/deactivate',
+    requireAuthority,
+    (req: AuthorityRequest, res) => {
+      const body = req.body as { reason?: unknown };
+      const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+      if (reason.length < 4) {
+        res.status(400).json({
+          error: 'REASON_REQUIRED',
+          message: 'A clear reason (at least 4 characters) is required to deactivate a hospital.',
+        });
+        return;
+      }
+
+      const result = authorityDeactivateHospital(
+        req.params.hospitalId,
+        reason,
+        req.authority!.officerName
+      );
+      if (!result.ok) {
+        res.status(404).json({ error: 'NOT_FOUND', message: result.error });
+        return;
+      }
+      res.json(result);
+    }
+  );
+
+  app.post('/api/authority/ambulances', requireAuthority, (req: AuthorityRequest, res) => {
+    const body = req.body as {
+      unitCode?: unknown;
+      vehicleType?: unknown;
+      driverName?: unknown;
+      driverPhone?: unknown;
+      baseArea?: unknown;
+      supportedEmergencies?: unknown;
+      status?: unknown;
+      etaMinutes?: unknown;
+    };
+
+    const unitCode = typeof body.unitCode === 'string' ? body.unitCode.trim() : '';
+    const vehicleType =
+      body.vehicleType === 'BLS' || body.vehicleType === 'ALS' || body.vehicleType === 'ICU'
+        ? body.vehicleType
+        : 'ALS';
+    const driverName = typeof body.driverName === 'string' ? body.driverName.trim() : '';
+    const driverPhone = typeof body.driverPhone === 'string' ? body.driverPhone.trim() : '';
+    const baseArea = typeof body.baseArea === 'string' ? body.baseArea.trim() : '';
+    const status =
+      body.status === 'available' || body.status === 'en_route' || body.status === 'dispatched'
+        ? body.status
+        : 'available';
+
+    if (unitCode.length < 3 || driverName.length < 2 || driverPhone.replace(/\D/g, '').length < 10 || baseArea.length < 2) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Unit ID, driver name, valid 10-digit phone, and base location are required.',
+      });
+      return;
+    }
+
+    const supportedEmergencies = Array.isArray(body.supportedEmergencies)
+      ? body.supportedEmergencies.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : [];
+
+    const created = authorityAddAmbulance(
+      {
+        unitCode,
+        vehicleType,
+        driverName,
+        driverPhone,
+        baseArea,
+        supportedEmergencies,
+        status,
+        etaMinutes: typeof body.etaMinutes === 'number' ? body.etaMinutes : Number(body.etaMinutes) || 7,
+      },
+      req.authority!.officerName
+    );
+    res.status(201).json({ ok: true, ...created });
+  });
+
+  app.post(
+    '/api/authority/ambulances/:ambulanceId/remove',
+    requireAuthority,
+    (req: AuthorityRequest, res) => {
+      const body = req.body as { reason?: unknown };
+      const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+      if (reason.length < 4) {
+        res.status(400).json({
+          error: 'REASON_REQUIRED',
+          message: 'A clear reason (at least 4 characters) is required to take an ambulance offline.',
+        });
+        return;
+      }
+
+      const result = authorityRemoveAmbulance(
+        req.params.ambulanceId,
+        reason,
+        req.authority!.officerName
+      );
+      if (!result.ok) {
+        res.status(404).json({ error: 'NOT_FOUND', message: result.error });
+        return;
+      }
+      res.json(result);
+    }
+  );
+
+  app.post(
+    '/api/authority/donors/:donorId/flag',
+    requireAuthority,
+    (req: AuthorityRequest, res) => {
+      const body = req.body as { reason?: unknown; status?: unknown };
+      const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+      const status = body.status === 'removed' ? 'removed' : 'suspended';
+
+      if (reason.length < 4) {
+        res.status(400).json({
+          error: 'REASON_REQUIRED',
+          message: 'A clear reason (at least 4 characters) is required to suspend or remove a donor.',
+        });
+        return;
+      }
+
+      const result = authoritySuspendDonor(
+        req.params.donorId,
+        reason,
+        status,
+        req.authority!.officerName
+      );
+      if (!result.ok) {
+        res.status(404).json({ error: 'NOT_FOUND', message: result.error });
+        return;
+      }
+      res.json(result);
+    }
+  );
+
+  app.get('/api/authority/feedback', requireAuthority, (req: AuthorityRequest, res) => {
+    const raw = typeof req.query.section === 'string' ? req.query.section : 'all';
+    const section: FeedbackSection | 'all' =
+      raw === 'ambulance' || raw === 'hospital' || raw === 'blood' ? raw : 'all';
+    res.json({ entries: listSectionFeedback(section) });
+  });
+
   app.post('/api/sevacare-chat', async (req, res) => {
     try {
       const body = req.body as {
@@ -294,6 +778,19 @@ async function startServer() {
             return;
           }
           const conf = booking.confirmation;
+          await saveAppointmentToSupabase({
+            token_id: conf.tokenId,
+            hospital_id: conf.hospitalId,
+            hospital_name: conf.hospitalName,
+            hospital_area: 'Bengaluru',
+            department_id: mapSpecialtyToDeptId(conf.specialty),
+            patient_name: conf.patientName,
+            age: 30,
+            phone: conf.phone,
+            time_slot: conf.slotTime,
+            booked_at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            source: 'chatbot',
+          });
           const reply =
             language === 'hi'
               ? `अपॉइंटमेंट पक्का हो गया है! टोकन: ${conf.tokenId} (${conf.hospitalName}, ${conf.slotTime})।`
@@ -485,7 +982,7 @@ async function startServer() {
       if (!ai) {
         res.status(503).json({
           reply:
-            'SevaCare AI needs a GEMINI_API_KEY configured in the server environment (Settings > Secrets). You can still use the Emergency Ambulance and quick booking tools anytime.',
+            'ApnaCare AI needs a GEMINI_API_KEY configured in the server environment (Settings > Secrets). You can still use the Emergency Ambulance and quick booking tools anytime.',
           error: 'MISSING_API_KEY',
         } satisfies ChatApiResponse);
         return;
@@ -588,7 +1085,7 @@ async function startServer() {
       if (isRateLimitError(err)) {
         res.status(429).json({
           reply:
-            'SevaCare AI is temporarily busy on the free tier limit. Please wait a few seconds and tap Retry, or use the quick Hospital / Blood / Ambulance buttons.',
+            'ApnaCare AI is temporarily busy on the free tier limit. Please wait a few seconds and tap Retry, or use the quick Hospital / Blood / Ambulance buttons.',
           error: 'RATE_LIMITED',
           retryAfterSeconds: 15,
         } satisfies ChatApiResponse);
@@ -604,10 +1101,10 @@ async function startServer() {
         return;
       }
 
-      console.error('[SevaCare Chat Error]', err);
+      console.error('[ApnaCare Chat Error]', err);
       res.status(500).json({
         reply:
-          'Sorry, SevaCare AI hit a temporary connection error. Please try again in a moment.',
+          'Sorry, ApnaCare AI hit a temporary connection error. Please try again in a moment.',
         error: 'INTERNAL_ERROR',
       } satisfies ChatApiResponse);
     }
@@ -634,11 +1131,11 @@ async function startServer() {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`SevaCare server running on http://0.0.0.0:${port} (model: ${getGeminiModel()})`);
+    console.log(`ApnaCare server running on http://0.0.0.0:${port} (model: ${getGeminiModel()})`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start SevaCare server:', err);
+  console.error('Failed to start ApnaCare server:', err);
   process.exit(1);
 });

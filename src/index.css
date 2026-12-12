@@ -1,16 +1,37 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-sans: "Public Sans", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* ApnaCare Custom Color Palette */
+  --color-midnight-slate: #0F172A;
+  --color-cool-alabaster: #F8FAFC;
+  --color-medical-teal: #0D9488;
+  --color-medical-teal-dark: #0F766E;
+  --color-mint-ice: #CCFBF1;
+  --color-electric-crimson: #E11D48;
+  --color-electric-crimson-dark: #BE123C;
+  --color-warm-ruby: #F43F5E;
+  --color-blush-tint: #FFE4E6;
+  --color-live-emerald: #10B981;
+  --color-slate-secondary: #475569;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: #0F172A;
+    background-color: #F8FAFC;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color: #F1F5F9;
+    background-color: #0B1120;
+    color-scheme: dark;
   }
 
   h1, h2, h3, h4 {

@@ -12,15 +12,19 @@ export interface TranslationDictionary {
     appointments: string;
     blood: string;
     ambulance: string;
+    authority: string;
     languageLabel: string;
+    themeBright: string;
+    themeDark: string;
+    themeToggleLabel: string;
   };
   departments: Record<DepartmentId, string>;
   appointments: {
     heading: string;
     subheading: string;
     searchPlaceholder: string;
-    areaLabel: string;
-    allAreas: string;
+    stateLabel: string;
+    allStates: string;
     departmentLabel: string;
     allDepartments: string;
     resetFilters: string;
@@ -167,12 +171,16 @@ export interface TranslationDictionary {
 
 export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   en: {
-    appName: 'SevaCare',
+    appName: 'ApnaCare',
     nav: {
       appointments: 'Book Hospital Appointment',
       blood: 'Urgent Blood & Donation',
       ambulance: 'Emergency Ambulance',
+      authority: 'Authority Portal',
       languageLabel: 'Language',
+      themeBright: 'Bright',
+      themeDark: 'Dark',
+      themeToggleLabel: 'Switch color theme',
     },
     departments: {
       general_medicine: 'General Medicine',
@@ -185,9 +193,9 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     appointments: {
       heading: 'Book a Hospital Appointment',
       subheading: 'Find nearby hospitals, check live slot counts by department, and receive an instant appointment token.',
-      searchPlaceholder: 'Search by hospital name or area...',
-      areaLabel: 'Area',
-      allAreas: 'All Areas',
+      searchPlaceholder: 'Search by hospital name, city, or state...',
+      stateLabel: 'State',
+      allStates: 'States',
       departmentLabel: 'Department',
       allDepartments: 'All Departments',
       resetFilters: 'Reset Filters',
@@ -199,7 +207,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       bookSlot: 'Book Slot',
       fullyBooked: 'Fully Booked',
       emptyTitle: 'No matching hospitals found',
-      emptyDescription: 'Try clearing your search or changing the selected area or department.',
+      emptyDescription: 'Try clearing your search or changing the selected state or department.',
       recentBookingsTitle: 'Your Confirmed Tokens Today',
       tokenLabel: 'Token',
       modal: {
@@ -347,12 +355,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   },
 
   kn: {
-    appName: 'ಸೇವಾಕೇರ್',
+    appName: 'ಅಪ್ನಾಕೇರ್',
     nav: {
       appointments: 'ಆಸ್ಪತ್ರೆ ಭೇಟಿ ಬುಕಿಂಗ್',
       blood: 'ತುರ್ತು ರಕ್ತ ಮತ್ತು ದಾನ',
       ambulance: 'ತುರ್ತು ಆಂಬ್ಯುಲೆನ್ಸ್',
+      authority: 'ಅಧಿಕಾರಿ ಪೋರ್ಟಲ್',
       languageLabel: 'ಭಾಷೆ',
+      themeBright: 'ಬ್ರೈಟ್',
+      themeDark: 'ಡಾರ್ಕ್',
+      themeToggleLabel: 'ಥೀಮ್ ಬದಲಾಯಿಸಿ',
     },
     departments: {
       general_medicine: 'ಸಾಮಾನ್ಯ ವೈದ್ಯಕೀಯ',
@@ -365,9 +377,9 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     appointments: {
       heading: 'ಆಸ್ಪತ್ರೆ ಭೇಟಿ ಸಮಯ ಬುಕ್ ಮಾಡಿ',
       subheading: 'ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳನ್ನು ಹುಡುಕಿ, ವಿಭಾಗವಾರು ಲಭ್ಯವಿರುವ ಸ್ಲಾಟ್‌ಗಳನ್ನು ನೋಡಿ ಮತ್ತು ತಕ್ಷಣ ಟೋಕನ್ ಪಡೆಯಿರಿ.',
-      searchPlaceholder: 'ಆಸ್ಪತ್ರೆ ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶ ಹುಡುಕಿ...',
-      areaLabel: 'ಪ್ರದೇಶ',
-      allAreas: 'ಎಲ್ಲಾ ಪ್ರದೇಶಗಳು',
+      searchPlaceholder: 'ಆಸ್ಪತ್ರೆ ಹೆಸರು, ನಗರ ಅಥವಾ ರಾಜ್ಯ ಹುಡುಕಿ...',
+      stateLabel: 'ರಾಜ್ಯ',
+      allStates: 'ರಾಜ್ಯಗಳು',
       departmentLabel: 'ವಿಭಾಗ',
       allDepartments: 'ಎಲ್ಲಾ ವಿಭಾಗಗಳು',
       resetFilters: 'ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ',
@@ -379,7 +391,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       bookSlot: 'ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
       fullyBooked: 'ಎಲ್ಲಾ ಸ್ಲಾಟ್‌ಗಳು ಭರ್ತಿ',
       emptyTitle: 'ಯಾವುದೇ ಆಸ್ಪತ್ರೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ',
-      emptyDescription: 'ದಯವಿಟ್ಟು ಹುಡುಕಾಟ ಪದ ಅಥವಾ ಆಯ್ಕೆ ಮಾಡಿದ ಪ್ರದೇಶ ಮತ್ತು ವಿಭಾಗವನ್ನು ಬದಲಾಯಿಸಿ.',
+      emptyDescription: 'ದಯವಿಟ್ಟು ಹುಡುಕಾಟ ಪದ ಅಥವಾ ಆಯ್ಕೆ ಮಾಡಿದ ರಾಜ್ಯ ಮತ್ತು ವಿಭಾಗವನ್ನು ಬದಲಾಯಿಸಿ.',
       recentBookingsTitle: 'ಇಂದು ಬುಕ್ ಆದ ನಿಮ್ಮ ಟೋಕನ್‌ಗಳು',
       tokenLabel: 'ಟೋಕನ್',
       modal: {
@@ -527,12 +539,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   },
 
   hi: {
-    appName: 'सेवाकेयर',
+    appName: 'अपनाकेयर',
     nav: {
       appointments: 'अस्पताल अपॉइंटमेंट बुक करें',
       blood: 'आपातकालीन रक्त और दान',
       ambulance: 'आपातकालीन एम्बुलेंस',
+      authority: 'अधिकारी पोर्टल',
       languageLabel: 'भाषा',
+      themeBright: 'ब्राइट',
+      themeDark: 'डार्क',
+      themeToggleLabel: 'थीम बदलें',
     },
     departments: {
       general_medicine: 'सामान्य चिकित्सा',
@@ -545,9 +561,9 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     appointments: {
       heading: 'अस्पताल अपॉइंटमेंट बुक करें',
       subheading: 'नज़दीकी अस्पताल खोजें, विभाग के अनुसार उपलब्ध स्लॉट देखें और तुरंत डिजिटल टोकन प्राप्त करें।',
-      searchPlaceholder: 'अस्पताल के नाम या क्षेत्र से खोजें...',
-      areaLabel: 'क्षेत्र',
-      allAreas: 'सभी क्षेत्र',
+      searchPlaceholder: 'अस्पताल के नाम, शहर या राज्य से खोजें...',
+      stateLabel: 'राज्य',
+      allStates: 'राज्य',
       departmentLabel: 'विभाग',
       allDepartments: 'सभी विभाग',
       resetFilters: 'फ़िल्टर रीसेट करें',
@@ -559,7 +575,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       bookSlot: 'स्लॉट बुक करें',
       fullyBooked: 'सभी स्लॉट भरे हैं',
       emptyTitle: 'कोई अस्पताल नहीं मिला',
-      emptyDescription: 'कृपया अपनी खोज बदलें या चुने गए क्षेत्र और विभाग को रीसेट करें।',
+      emptyDescription: 'कृपया अपनी खोज बदलें या चुने गए राज्य और विभाग को रीसेट करें।',
       recentBookingsTitle: 'आज के आपके पक्के टोकन',
       tokenLabel: 'टोकन',
       modal: {

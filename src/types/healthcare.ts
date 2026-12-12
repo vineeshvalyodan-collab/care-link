@@ -1,6 +1,6 @@
 export type Language = 'en' | 'kn' | 'hi';
 
-export type AppMode = 'appointments' | 'blood' | 'ambulance';
+export type AppMode = 'appointments' | 'blood' | 'ambulance' | 'authority';
 
 export type DepartmentId =
   | 'general_medicine'
@@ -21,6 +21,7 @@ export interface Hospital {
   name: string;
   area: string;
   city: string;
+  state: string;
   address: string;
   distanceKm: number;
   phone: string;

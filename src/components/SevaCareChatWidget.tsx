@@ -158,11 +158,11 @@ export default function SevaCareChatWidget({
   const ui =
     chatLang === 'hi'
       ? {
-          launcher: 'सेवाकेयर सहायता',
-          title: 'सेवाकेयर AI सहायक',
+          launcher: 'अपनाकेयर सहायता',
+          title: 'अपनाकेयर AI सहायक',
           subtitle: 'एम्बुलेंस · किफ़ायती अस्पताल · रक्त बैंक',
           welcome:
-            'नमस्ते! मैं सेवाकेयर सहायक हूँ। नीचे दिए गए बटन चुनें या अपना प्रश्न लिखें (जैसे: "बेंगलुरु में मुफ़्त या PM-JAY अस्पताल दिखाएं")।',
+            'नमस्ते! मैं अपनाकेयर सहायक हूँ। नीचे दिए गए बटन चुनें या अपना प्रश्न लिखें (जैसे: "बेंगलुरु में मुफ़्त या PM-JAY अस्पताल दिखाएं")।',
           placeholder: 'अस्पताल, स्लॉट, रक्त या मदद पूछें...',
           send: 'भेजें',
           retry: 'फिर प्रयास करें',
@@ -205,8 +205,8 @@ export default function SevaCareChatWidget({
           resetFilters: 'रीसेट',
         }
       : {
-          launcher: 'SevaCare AI',
-          title: 'SevaCare Assistant',
+          launcher: 'ApnaCare AI',
+          title: 'ApnaCare Assistant',
           subtitle: 'Ambulance · Affordable Hospitals · Blood Bank',
           welcome:
             'Hello! I can help you find emergency ambulances, free/PM-JAY/budget hospitals, live doctor slots, and blood banks. Choose a quick option below or type your need.',
@@ -336,7 +336,7 @@ export default function SevaCareChatWidget({
               data.reply ||
               (response.status === 429
                 ? 'Free-tier AI limit reached briefly. Please wait a few seconds and retry.'
-                : 'Unable to reach SevaCare Assistant right now. Please try again.'),
+                : 'Unable to reach ApnaCare Assistant right now. Please try again.'),
             isError: true,
             isRateLimited: response.status === 429,
             retryPayload: {
@@ -411,7 +411,7 @@ export default function SevaCareChatWidget({
           text:
             chatLang === 'hi'
               ? 'नेटवर्क त्रुटि हुई। कृपया दोबारा प्रयास करें।'
-              : 'Network error while contacting SevaCare Assistant. Please tap Retry.',
+              : 'Network error while contacting ApnaCare Assistant. Please tap Retry.',
           isError: true,
           retryPayload: {
             message: params.message,
@@ -599,8 +599,8 @@ export default function SevaCareChatWidget({
   };
 
   const renderEmergencyCard = (card: ChatEmergencyCard) => (
-    <div className="mt-2.5 bg-red-50 border-2 border-red-600 rounded-xl overflow-hidden text-slate-900">
-      <div className="bg-red-700 text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <div className="mt-2.5 bg-[#FFE4E6]/50 dark:bg-[#E11D48]/15 border-2 border-[#E11D48] rounded-xl overflow-hidden text-[#0F172A] dark:text-slate-100">
+      <div className="bg-[#E11D48] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-bold text-xs sm:text-sm">
           <Siren className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>
@@ -619,14 +619,14 @@ export default function SevaCareChatWidget({
         <div className="grid grid-cols-2 gap-2">
           <a
             href="tel:108"
-            className="min-h-[42px] px-3 py-2 rounded-lg bg-red-700 text-white font-bold text-center flex items-center justify-center gap-1.5 hover:bg-red-800 transition-colors"
+            className="min-h-[42px] px-3 py-2 rounded-lg bg-[#E11D48] text-white font-bold text-center flex items-center justify-center gap-1.5 hover:bg-[#BE123C] transition-colors"
           >
             <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{ui.call108}</span>
           </a>
           <a
             href="tel:112"
-            className="min-h-[42px] px-3 py-2 rounded-lg bg-slate-900 text-white font-bold text-center flex items-center justify-center gap-1.5 hover:bg-slate-800 transition-colors"
+            className="min-h-[42px] px-3 py-2 rounded-lg bg-[#0F172A] dark:bg-slate-800 text-white font-bold text-center flex items-center justify-center gap-1.5 hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
           >
             <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{ui.call112}</span>
@@ -634,21 +634,21 @@ export default function SevaCareChatWidget({
         </div>
 
         {card.status === 'dispatched' ? (
-          <div className="space-y-1.5 bg-white border border-red-200 rounded-lg p-3">
-            <p className="font-bold text-slate-900">
+          <div className="space-y-1.5 bg-white dark:bg-[#0F172A] border border-[#E11D48]/30 dark:border-[#E11D48]/40 rounded-lg p-3">
+            <p className="font-bold text-[#0F172A] dark:text-slate-100">
               {card.vehicleType} ({card.unitCode})
             </p>
-            <p className="text-slate-700">
-              Pickup: <strong className="font-semibold">{card.location}</strong>
+            <p className="text-[#475569] dark:text-slate-400">
+              Pickup: <strong className="font-semibold text-[#0F172A] dark:text-slate-100">{card.location}</strong>
             </p>
-            <p className="text-slate-700">
-              Condition: <strong className="font-semibold text-red-800">{card.emergencyType}</strong>
+            <p className="text-[#475569] dark:text-slate-400">
+              Condition: <strong className="font-semibold text-[#E11D48] dark:text-[#FB7185]">{card.emergencyType}</strong>
             </p>
-            <p className="text-slate-700">
-              Driver: <strong className="font-semibold">{card.driverName}</strong> ·{' '}
+            <p className="text-[#475569] dark:text-slate-400">
+              Driver: <strong className="font-semibold text-[#0F172A] dark:text-slate-100">{card.driverName}</strong> ·{' '}
               <a
                 href={`tel:${card.driverContact.replace(/\s+/g, '')}`}
-                className="font-mono font-bold text-sky-800 underline"
+                className="font-mono font-bold text-[#0D9488] dark:text-[#5EEAD4] underline"
               >
                 {card.driverContact}
               </a>
@@ -662,19 +662,19 @@ export default function SevaCareChatWidget({
               onChange={(e) => setEmergencyPickup(e.target.value)}
               placeholder={ui.pickupPlaceholder}
               required
-              className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-red-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-red-700"
+              className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E11D48]/40 bg-white dark:bg-slate-900 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-[#475569] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#E11D48]"
             />
             <input
               type="text"
               value={emergencyCondition}
               onChange={(e) => setEmergencyCondition(e.target.value)}
               placeholder={ui.conditionPlaceholder}
-              className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-red-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-red-700"
+              className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E11D48]/40 bg-white dark:bg-slate-900 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-[#475569] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#E11D48]"
             />
             <button
               type="submit"
               disabled={isLoading || emergencyPickup.trim().length < 3}
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-red-700 text-white font-bold text-sm hover:bg-red-800 disabled:opacity-50 transition-colors"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#E11D48] text-white font-bold text-sm hover:bg-[#BE123C] disabled:opacity-50 transition-colors"
             >
               {ui.dispatchNow}
             </button>
@@ -687,14 +687,14 @@ export default function SevaCareChatWidget({
   const renderHospitalCard = (hospital: ChatHospitalCard) => (
     <div
       key={`${hospital.hospitalId}-${hospital.doctorId}`}
-      className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5 text-slate-900"
+      className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 space-y-2.5 text-[#0F172A] dark:text-slate-100"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="font-bold text-sm text-slate-900 leading-snug">
+          <h4 className="font-bold text-sm text-[#0F172A] dark:text-slate-100 leading-snug">
             {hospital.hospitalName}
           </h4>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             {hospital.area}, {hospital.city} ·{' '}
             <span className="font-mono tabular-nums">{hospital.distanceKm.toFixed(1)} km</span>
           </p>
@@ -702,8 +702,8 @@ export default function SevaCareChatWidget({
         <span
           className={`font-mono text-xs font-bold px-2 py-1 rounded-md shrink-0 tabular-nums ${
             hospital.estimatedFeeInr === 0
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-slate-100 text-slate-800'
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#059669] dark:text-[#34D399] border border-[#10B981]/35'
+              : 'bg-slate-100 dark:bg-slate-800 text-[#0F172A] dark:text-slate-100'
           }`}
         >
           {hospital.feeLabel}
@@ -711,21 +711,21 @@ export default function SevaCareChatWidget({
       </div>
 
       {/* Insurance / PM-JAY line */}
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-800">
-        <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] dark:text-[#5EEAD4]">
+        <Building2 className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#5EEAD4] shrink-0" aria-hidden="true" />
         <span>{hospital.insuranceBadge}</span>
       </div>
 
       {/* Doctor info */}
-      <div className="flex items-center justify-between gap-2 text-xs text-slate-700 pt-1 border-t border-slate-100">
-        <span className="font-semibold flex items-center gap-1.5">
-          <Stethoscope className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+      <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
+        <span className="font-semibold text-[#0F172A] dark:text-slate-200 flex items-center gap-1.5">
+          <Stethoscope className="w-3.5 h-3.5 text-[#475569] dark:text-slate-400 shrink-0" aria-hidden="true" />
           {hospital.doctorName} · {hospital.specialty}
         </span>
-        <span className="text-slate-500 shrink-0">{hospital.date}</span>
+        <span className="text-[#475569] dark:text-slate-400 shrink-0">{hospital.date}</span>
       </div>
 
-      {/* Clickable Doctor Slot Pills */}
+      {/* Clickable Doctor Slot Buttons */}
       <div className="flex flex-wrap gap-1.5 pt-1">
         {hospital.slots.map((slot) => (
           <button
@@ -735,8 +735,8 @@ export default function SevaCareChatWidget({
             onClick={() => handleSelectSlotPill(hospital, slot)}
             className={`px-2.5 py-1.5 min-h-[34px] rounded-md font-mono text-xs font-semibold tabular-nums transition-colors ${
               slot.available
-                ? 'bg-sky-50 text-sky-900 border border-sky-300 hover:bg-sky-700 hover:text-white hover:border-sky-700'
-                : 'bg-slate-100 text-slate-400 border border-slate-200 line-through cursor-not-allowed'
+                ? 'bg-[#CCFBF1]/70 dark:bg-[#0D9488]/20 text-[#0F172A] dark:text-[#5EEAD4] border border-[#0D9488]/40 hover:bg-[#0D9488] hover:text-white hover:border-[#0D9488]'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 line-through cursor-not-allowed'
             }`}
           >
             {slot.time}
@@ -751,20 +751,20 @@ export default function SevaCareChatWidget({
     return (
       <div
         key={`${bank.bankId}-${bank.bloodGroup}-${bank.component}`}
-        className="bg-white border border-rose-200 rounded-xl p-3.5 space-y-2.5 text-slate-900"
+        className="bg-white dark:bg-[#0F172A] border border-[#F43F5E]/30 dark:border-[#F43F5E]/40 rounded-xl p-3.5 space-y-2.5 text-[#0F172A] dark:text-slate-100"
       >
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-lg bg-rose-700 text-white font-mono text-base font-bold flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-lg bg-[#F43F5E] text-white font-mono text-base font-bold flex items-center justify-center shrink-0">
             {bank.bloodGroup}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="font-bold text-sm text-slate-900 leading-snug">{bank.bankName}</h4>
-            <p className="text-xs text-slate-600 mt-0.5">{bank.address}</p>
-            <p className="text-xs font-medium text-slate-700 mt-1">
+            <h4 className="font-bold text-sm text-[#0F172A] dark:text-slate-100 leading-snug">{bank.bankName}</h4>
+            <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">{bank.address}</p>
+            <p className="text-xs font-medium text-[#475569] dark:text-slate-400 mt-1">
               {bank.component} ·{' '}
               <span
                 className={`font-mono font-bold tabular-nums ${
-                  hasStock ? 'text-emerald-800' : 'text-rose-700'
+                  hasStock ? 'text-[#059669] dark:text-[#34D399]' : 'text-[#E11D48] dark:text-[#FB7185]'
                 }`}
               >
                 {hasStock ? `${bank.availableUnits} ${ui.availableUnits}` : ui.noStock}
@@ -773,17 +773,17 @@ export default function SevaCareChatWidget({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <a
             href={`tel:${bank.phone.replace(/\s+/g, '')}`}
-            className="text-xs font-mono font-semibold text-sky-800 underline"
+            className="text-xs font-mono font-semibold text-[#0D9488] dark:text-[#5EEAD4] underline"
           >
             {bank.phone}
           </a>
 
           {bank.reserved ? (
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800">
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] dark:text-[#34D399]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
               {ui.reservedBadge} ({bank.reservationCode})
             </span>
           ) : hasStock ? (
@@ -804,7 +804,7 @@ export default function SevaCareChatWidget({
                   },
                 })
               }
-              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800 transition-colors"
+              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-[#F43F5E] text-white text-xs font-semibold hover:bg-[#E11D48] transition-colors"
             >
               {ui.reserveUnit}
             </button>
@@ -825,7 +825,7 @@ export default function SevaCareChatWidget({
                   },
                 })
               }
-              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-amber-700 text-white text-xs font-semibold hover:bg-amber-800 transition-colors"
+              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-[#0F172A] dark:bg-slate-700 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors"
             >
               {ui.alertDonors}
             </button>
@@ -843,7 +843,7 @@ export default function SevaCareChatWidget({
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label={ui.launcher}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-5 py-3.5 min-h-[54px] rounded-full bg-sky-700 text-white font-semibold text-sm shadow-lg hover:bg-sky-800 transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-5 py-3.5 min-h-[54px] rounded-full bg-[#0D9488] text-white font-semibold text-sm shadow-lg hover:bg-[#0F766E] transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488]"
         >
           <MessageSquareHeart className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">{ui.launcher}</span>
@@ -855,23 +855,23 @@ export default function SevaCareChatWidget({
         <aside
           role="dialog"
           aria-label={ui.title}
-          className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-50 sm:w-[420px] h-[82vh] max-h-[680px] bg-white border border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+          className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-50 sm:w-[420px] h-[82vh] max-h-[680px] bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Chat Header */}
-          <div className="bg-sky-800 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+          <div className="bg-[#0F172A] dark:bg-[#020617] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 border-b border-slate-800">
             <div className="min-w-0">
               <h2 className="text-base font-bold leading-tight truncate">{ui.title}</h2>
-              <p className="text-xs text-sky-100 truncate mt-0.5">{ui.subtitle}</p>
+              <p className="text-xs text-[#CCFBF1] truncate mt-0.5">{ui.subtitle}</p>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
               {/* Quick EN / HI Toggle inside Chat */}
-              <div className="flex items-center bg-sky-900/60 rounded-lg p-0.5 text-xs font-semibold">
+              <div className="flex items-center bg-slate-800 rounded-lg p-0.5 text-xs font-semibold border border-slate-700">
                 <button
                   type="button"
                   onClick={() => setChatLang('en')}
                   className={`px-2 py-1 rounded-md transition-colors ${
-                    chatLang === 'en' ? 'bg-white text-sky-900' : 'text-sky-100 hover:text-white'
+                    chatLang === 'en' ? 'bg-white text-[#0F172A]' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   EN
@@ -880,7 +880,7 @@ export default function SevaCareChatWidget({
                   type="button"
                   onClick={() => setChatLang('hi')}
                   className={`px-2 py-1 rounded-md transition-colors ${
-                    chatLang === 'hi' ? 'bg-white text-sky-900' : 'text-sky-100 hover:text-white'
+                    chatLang === 'hi' ? 'bg-white text-[#0F172A]' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   हिन्दी
@@ -891,7 +891,7 @@ export default function SevaCareChatWidget({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label={ui.close}
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-sky-100 hover:text-white hover:bg-sky-700 transition-colors"
+                className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -899,15 +899,15 @@ export default function SevaCareChatWidget({
           </div>
 
           {/* Utility Toolbar: Filter Toggle (Budget / Slots / Insurance) & Clear Chat */}
-          <div className="bg-white border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+          <div className="bg-white dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowFilters((prev) => !prev)}
               aria-expanded={showFilters}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
                 showFilters || activeFilterCount > 0
-                  ? 'bg-sky-50 border-sky-700 text-sky-900'
-                  : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-[#CCFBF1] dark:bg-[#0D9488]/25 border-[#0D9488] text-[#0F172A] dark:text-[#5EEAD4]'
+                  : 'bg-[#F8FAFC] dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -921,7 +921,7 @@ export default function SevaCareChatWidget({
               type="button"
               onClick={handleClearChat}
               disabled={messages.length === 0 && !pendingBooking}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0F172A] dark:hover:text-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{ui.clearChat}</span>
@@ -980,14 +980,14 @@ export default function SevaCareChatWidget({
                   },
                 });
               }}
-              className="bg-sky-50/70 border-b border-sky-200 px-3.5 py-3 space-y-2.5 shrink-0"
+              className="bg-[#CCFBF1]/45 dark:bg-[#0D9488]/15 border-b border-[#0D9488]/25 dark:border-[#0D9488]/40 px-3.5 py-3 space-y-2.5 shrink-0"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {/* Budget Filter */}
                 <div>
                   <label
                     htmlFor="chat-filter-budget"
-                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                    className="block text-[11px] font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     {ui.budgetLabel}
                   </label>
@@ -999,7 +999,7 @@ export default function SevaCareChatWidget({
                         e.target.value as 'any' | 'free' | 'under_500' | 'under_1000'
                       )
                     }
-                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-sky-700 focus:outline-none"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-[#0F172A] dark:text-slate-100 focus:border-[#0D9488] focus:outline-none"
                   >
                     <option value="any">{ui.budgetAny}</option>
                     <option value="free">{ui.budgetFree}</option>
@@ -1012,7 +1012,7 @@ export default function SevaCareChatWidget({
                 <div>
                   <label
                     htmlFor="chat-filter-slots"
-                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                    className="block text-[11px] font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     {ui.slotsLabel}
                   </label>
@@ -1024,7 +1024,7 @@ export default function SevaCareChatWidget({
                         e.target.value as 'any' | 'morning' | 'afternoon' | 'evening'
                       )
                     }
-                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-sky-700 focus:outline-none"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-[#0F172A] dark:text-slate-100 focus:border-[#0D9488] focus:outline-none"
                   >
                     <option value="any">{ui.slotAny}</option>
                     <option value="morning">{ui.slotMorning}</option>
@@ -1037,7 +1037,7 @@ export default function SevaCareChatWidget({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="chat-filter-insurance"
-                    className="block text-[11px] font-bold text-slate-700 mb-1"
+                    className="block text-[11px] font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     {ui.insuranceLabel}
                   </label>
@@ -1045,7 +1045,7 @@ export default function SevaCareChatWidget({
                     id="chat-filter-insurance"
                     value={filterInsurance}
                     onChange={(e) => setFilterInsurance(e.target.value)}
-                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-sky-700 focus:outline-none"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-[#0F172A] dark:text-slate-100 focus:border-[#0D9488] focus:outline-none"
                   >
                     <option value="any">{ui.insuranceAny}</option>
                     <option value="Ayushman Bharat PM-JAY">Ayushman Bharat PM-JAY</option>
@@ -1064,7 +1064,7 @@ export default function SevaCareChatWidget({
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#475569] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                   >
                     {ui.resetFilters}
                   </button>
@@ -1072,7 +1072,7 @@ export default function SevaCareChatWidget({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-4 py-1.5 min-h-[36px] rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 disabled:opacity-50 transition-colors"
+                  className="px-4 py-1.5 min-h-[36px] rounded-lg bg-[#0D9488] text-white text-xs font-semibold hover:bg-[#0F766E] disabled:opacity-50 transition-colors"
                 >
                   {ui.applyFilters}
                 </button>
@@ -1081,10 +1081,10 @@ export default function SevaCareChatWidget({
           )}
 
           {/* Messages Scroll Viewport */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F8FAFC] dark:bg-[#0B1120]">
             {/* Welcome Card + Quick-Action Chips */}
             <div className="space-y-3">
-              <div className="bg-white border border-slate-200 rounded-xl p-3.5 text-sm text-slate-800 leading-relaxed">
+              <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-[#0F172A] dark:text-slate-100 leading-relaxed">
                 {ui.welcome}
               </div>
 
@@ -1093,7 +1093,7 @@ export default function SevaCareChatWidget({
                   type="button"
                   disabled={isLoading}
                   onClick={handleQuickEmergency}
-                  className="sm:col-span-2 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-red-700 text-white text-sm font-bold text-left hover:bg-red-800 transition-colors flex items-center justify-between gap-2"
+                  className="sm:col-span-2 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#E11D48] text-white text-sm font-bold text-left hover:bg-[#BE123C] transition-colors flex items-center justify-between gap-2"
                 >
                   <span>{ui.chipEmergency}</span>
                   <span className="font-mono text-xs bg-white/15 px-2 py-0.5 rounded">108 / 112</span>
@@ -1103,7 +1103,7 @@ export default function SevaCareChatWidget({
                   type="button"
                   disabled={isLoading}
                   onClick={handleQuickHospitalBudget}
-                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs font-semibold text-left hover:border-sky-600 hover:bg-sky-50 transition-colors"
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 text-[#0F172A] dark:text-slate-100 text-xs font-semibold text-left hover:border-[#0D9488] hover:bg-[#CCFBF1]/45 dark:hover:bg-[#0D9488]/20 transition-colors"
                 >
                   {ui.chipHospital}
                 </button>
@@ -1112,7 +1112,7 @@ export default function SevaCareChatWidget({
                   type="button"
                   disabled={isLoading}
                   onClick={handleQuickDoctorSlots}
-                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs font-semibold text-left hover:border-sky-600 hover:bg-sky-50 transition-colors"
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 text-[#0F172A] dark:text-slate-100 text-xs font-semibold text-left hover:border-[#0D9488] hover:bg-[#CCFBF1]/45 dark:hover:bg-[#0D9488]/20 transition-colors"
                 >
                   {ui.chipDoctor}
                 </button>
@@ -1121,7 +1121,7 @@ export default function SevaCareChatWidget({
                   type="button"
                   disabled={isLoading}
                   onClick={handleQuickBlood}
-                  className="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-white border border-rose-200 text-rose-900 text-xs font-semibold text-left hover:border-rose-500 hover:bg-rose-50 transition-colors"
+                  className="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-[#0F172A] border border-[#F43F5E]/35 dark:border-[#F43F5E]/40 text-[#9F1239] dark:text-[#FDA4AF] text-xs font-semibold text-left hover:border-[#F43F5E] hover:bg-[#FFE4E6]/60 dark:hover:bg-[#F43F5E]/15 transition-colors"
                 >
                   {ui.chipBlood}
                 </button>
@@ -1137,10 +1137,10 @@ export default function SevaCareChatWidget({
                 <div
                   className={`max-w-[92%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
                     msg.role === 'user'
-                      ? 'bg-sky-700 text-white'
+                      ? 'bg-[#0D9488] text-white'
                       : msg.isError
-                        ? 'bg-amber-50 border border-amber-300 text-amber-950'
-                        : 'bg-white border border-slate-200 text-slate-800'
+                        ? 'bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200'
+                        : 'bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 text-[#0F172A] dark:text-slate-100'
                   }`}
                 >
                   {msg.text}
@@ -1152,7 +1152,7 @@ export default function SevaCareChatWidget({
                         type="button"
                         disabled={isLoading}
                         onClick={() => void callChatEndpoint(msg.retryPayload!)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-800 text-white text-xs font-semibold hover:bg-amber-900"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg bg-[#0F172A] dark:bg-slate-700 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-slate-600"
                       >
                         <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{ui.retry}</span>
@@ -1175,7 +1175,7 @@ export default function SevaCareChatWidget({
                             directAction: item.action,
                           })
                         }
-                        className="px-3 py-1.5 min-h-[36px] rounded-lg bg-sky-50 border border-sky-300 text-sky-900 text-xs font-semibold hover:bg-sky-700 hover:text-white transition-colors"
+                        className="px-3 py-1.5 min-h-[36px] rounded-lg bg-[#CCFBF1]/70 dark:bg-[#0D9488]/20 border border-[#0D9488]/40 text-[#0F172A] dark:text-[#5EEAD4] text-xs font-semibold hover:bg-[#0D9488] hover:text-white transition-colors"
                       >
                         {item.label}
                       </button>
@@ -1191,13 +1191,13 @@ export default function SevaCareChatWidget({
                     {msg.cards.hospitalCards?.map((hospital) => renderHospitalCard(hospital))}
 
                     {msg.cards.bookingConfirmation && (
-                      <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm text-emerald-950">
+                      <div className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm text-emerald-950 dark:text-emerald-200">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold flex items-center gap-1.5 text-emerald-900">
+                          <span className="font-bold flex items-center gap-1.5 text-emerald-900 dark:text-emerald-300">
                             <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                             Appointment Confirmed
                           </span>
-                          <span className="font-mono font-bold text-sm bg-white px-2.5 py-0.5 rounded border border-emerald-200 tabular-nums">
+                          <span className="font-mono font-bold text-sm bg-white dark:bg-slate-900 text-[#0F172A] dark:text-[#34D399] px-2.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 tabular-nums">
                             {msg.cards.bookingConfirmation.tokenId}
                           </span>
                         </div>
@@ -1216,10 +1216,10 @@ export default function SevaCareChatWidget({
                     {msg.cards.bloodCards?.map((bank) => renderBloodCard(bank))}
 
                     {msg.cards.donorAlertCard && (
-                      <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm text-amber-950">
+                      <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
                         <div className="flex items-center justify-between gap-2 font-bold">
                           <span className="flex items-center gap-1.5">
-                            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
+                            <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
                             Voluntary Donors Alerted
                           </span>
                           <span className="font-mono text-xs">{msg.cards.donorAlertCard.alertId}</span>
@@ -1229,13 +1229,13 @@ export default function SevaCareChatWidget({
                     )}
 
                     {msg.cards.bloodCampCard && (
-                      <div className="bg-white border border-rose-200 rounded-xl p-3.5 space-y-2.5 text-xs sm:text-sm text-slate-900">
+                      <div className="bg-white dark:bg-[#0F172A] border border-rose-200 dark:border-[#F43F5E]/40 rounded-xl p-3.5 space-y-2.5 text-xs sm:text-sm text-[#0F172A] dark:text-slate-100">
                         <div className="flex items-center gap-2 font-bold">
                           <HeartHandshake
                             className={`w-4 h-4 shrink-0 ${
                               msg.cards.bloodCampCard.eligible
-                                ? 'text-emerald-700'
-                                : 'text-amber-700'
+                                ? 'text-[#10B981]'
+                                : 'text-amber-700 dark:text-amber-400'
                             }`}
                             aria-hidden="true"
                           />
@@ -1245,18 +1245,18 @@ export default function SevaCareChatWidget({
                               : `Wait ${msg.cards.bloodCampCard.daysRemaining} Days (90-Day Rule)`}
                           </span>
                         </div>
-                        <p className="text-slate-700">{msg.cards.bloodCampCard.guidance}</p>
+                        <p className="text-slate-700 dark:text-slate-300">{msg.cards.bloodCampCard.guidance}</p>
                         {msg.cards.bloodCampCard.camps.map((camp) => (
                           <div
                             key={camp.campId}
-                            className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-0.5"
+                            className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 space-y-0.5"
                           >
-                            <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                              <Droplets className="w-3.5 h-3.5 text-rose-700 shrink-0" aria-hidden="true" />
+                            <p className="font-bold text-[#0F172A] dark:text-slate-100 flex items-center gap-1.5">
+                              <Droplets className="w-3.5 h-3.5 text-[#F43F5E] shrink-0" aria-hidden="true" />
                               {camp.name}
                             </p>
-                            <p className="text-xs text-slate-600">{camp.address}</p>
-                            <p className="text-xs font-mono text-slate-700 flex items-center gap-1">
+                            <p className="text-xs text-slate-600 dark:text-slate-400">{camp.address}</p>
+                            <p className="text-xs font-mono text-slate-700 dark:text-slate-300 flex items-center gap-1">
                               <Clock className="w-3 h-3" aria-hidden="true" />
                               {camp.date} · {camp.timings}
                             </p>
@@ -1273,10 +1273,10 @@ export default function SevaCareChatWidget({
             {pendingBooking && (
               <form
                 onSubmit={handleConfirmDirectBooking}
-                className="bg-sky-50 border-2 border-sky-700 rounded-xl p-3.5 space-y-2.5 text-sm"
+                className="bg-[#CCFBF1]/55 dark:bg-[#0D9488]/20 border-2 border-[#0D9488] rounded-xl p-3.5 space-y-2.5 text-sm"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-bold text-sky-950 text-xs sm:text-sm">
+                  <p className="font-bold text-[#0F172A] dark:text-slate-100 text-xs sm:text-sm">
                     {pendingBooking.hospitalName} ·{' '}
                     <span className="font-mono">{pendingBooking.slot.time}</span>
                   </p>
@@ -1284,28 +1284,28 @@ export default function SevaCareChatWidget({
                     type="button"
                     onClick={() => setPendingBooking(null)}
                     aria-label={ui.cancel}
-                    className="text-slate-500 hover:text-slate-900"
+                    className="text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
-                <p className="text-xs text-slate-700">{pendingBooking.doctorName}</p>
+                <p className="text-xs text-[#475569] dark:text-slate-300">{pendingBooking.doctorName}</p>
                 <input
                   type="text"
                   value={bookingName}
                   onChange={(e) => setBookingName(e.target.value)}
                   placeholder={ui.patientName}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-sky-700"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#0D9488]/40 bg-white dark:bg-slate-900 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0D9488]"
                 />
                 <input
                   type="tel"
                   value={bookingPhone}
                   onChange={(e) => setBookingPhone(e.target.value)}
                   placeholder={ui.phone}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:border-sky-700"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#0D9488]/40 bg-white dark:bg-slate-900 text-sm font-mono text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0D9488]"
                 />
                 {bookingError && (
-                  <p className="text-xs font-semibold text-red-700" role="alert">
+                  <p className="text-xs font-semibold text-[#E11D48] dark:text-[#FB7185]" role="alert">
                     {bookingError}
                   </p>
                 )}
@@ -1313,14 +1313,14 @@ export default function SevaCareChatWidget({
                   <button
                     type="button"
                     onClick={() => setPendingBooking(null)}
-                    className="px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700"
+                    className="px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#475569] dark:text-slate-300"
                   >
                     {ui.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="px-4 py-1.5 min-h-[38px] rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800"
+                    className="px-4 py-1.5 min-h-[38px] rounded-lg bg-[#0D9488] text-white text-xs font-semibold hover:bg-[#0F766E]"
                   >
                     {ui.confirmSlot}
                   </button>
@@ -1330,8 +1330,8 @@ export default function SevaCareChatWidget({
 
             {/* Loading Indicator */}
             {isLoading && (
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-600 px-1">
-                <Loader2 className="w-4 h-4 animate-spin text-sky-700" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-xs font-medium text-[#475569] dark:text-slate-400 px-1">
+                <Loader2 className="w-4 h-4 animate-spin text-[#0D9488]" aria-hidden="true" />
                 <span>{ui.thinking}</span>
               </div>
             )}
@@ -1342,7 +1342,7 @@ export default function SevaCareChatWidget({
           {/* Composer Input Bar */}
           <form
             onSubmit={handleSendText}
-            className="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
+            className="p-3 bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 shrink-0"
           >
             <label htmlFor="sevacare-chat-input" className="sr-only">
               {ui.placeholder}
@@ -1354,13 +1354,13 @@ export default function SevaCareChatWidget({
               onChange={(e) => setInputValue(e.target.value)}
               disabled={isLoading}
               placeholder={ui.placeholder}
-              className="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 focus:bg-white focus:border-sky-700 focus:outline-none disabled:opacity-60"
+              className="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-[#475569] dark:placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-[#0D9488] focus:outline-none disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={isLoading || inputValue.trim().length === 0}
               aria-label={ui.send}
-              className="min-w-[44px] min-h-[44px] px-3.5 rounded-xl bg-sky-700 text-white flex items-center justify-center hover:bg-sky-800 disabled:bg-slate-200 disabled:text-slate-400 transition-colors shrink-0"
+              className="min-w-[44px] min-h-[44px] px-3.5 rounded-xl bg-[#0D9488] text-white flex items-center justify-center hover:bg-[#0F766E] disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 transition-colors shrink-0"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>

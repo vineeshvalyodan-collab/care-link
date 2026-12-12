@@ -1,5 +1,14 @@
 import { FunctionDeclaration, Type } from '@google/genai';
 import type {
+  AuditLogEntry,
+  AuthorityAmbulanceRecord,
+  AuthorityHospitalRecord,
+  AuthorityOverviewResponse,
+  FeedbackEntry,
+  FeedbackSection,
+  RegisteredDonorRecord,
+} from '../src/types/authority.ts';
+import type {
   ChatBloodCampCard,
   ChatBloodStockCard,
   ChatBookingConfirmationCard,
@@ -53,12 +62,16 @@ interface MockHospitalRecord {
   hospitalName: string;
   area: string;
   city: string;
+  state?: string;
+  pinCode?: string;
   distanceKm: number;
   isFreeOrGovt: boolean;
   insuranceBadge: string;
   insuranceAccepted: string[];
   estimatedFeeInr: number;
   doctors: MockDoctorRecord[];
+  active?: boolean;
+  deactivatedReason?: string;
 }
 
 interface MockBloodBankRecord {
@@ -87,6 +100,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Victoria Government Hospital (BMCRI)',
     area: 'KR Market',
     city: 'Bengaluru',
+    state: 'Karnataka',
     distanceKm: 2.3,
     isFreeOrGovt: true,
     insuranceBadge: 'Govt Free · PM-JAY',
@@ -139,6 +153,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Sri Jayadeva Institute of Cardiology (Govt)',
     area: 'Jayanagar',
     city: 'Bengaluru',
+    state: 'Karnataka',
     distanceKm: 3.1,
     isFreeOrGovt: true,
     insuranceBadge: 'Govt Free · Ayushman PM-JAY',
@@ -171,6 +186,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Bowring & Lady Curzon Govt Hospital',
     area: 'Shivajinagar',
     city: 'Bengaluru',
+    state: 'Karnataka',
     distanceKm: 2.8,
     isFreeOrGovt: true,
     insuranceBadge: 'Govt Free · ESIC · PM-JAY',
@@ -211,6 +227,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Kaveri Multi-Specialty Hospital',
     area: 'Indiranagar',
     city: 'Bengaluru',
+    state: 'Karnataka',
     distanceKm: 1.8,
     isFreeOrGovt: false,
     insuranceBadge: 'PM-JAY · Star Health · ESIC',
@@ -261,6 +278,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Sagar Heritage Medical Centre',
     area: 'Jayanagar',
     city: 'Bengaluru',
+    state: 'Karnataka',
     distanceKm: 3.4,
     isFreeOrGovt: false,
     insuranceBadge: 'CGHS · Star Health · HDFC Ergo',
@@ -293,6 +311,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Seva Sadan Charitable Trust Hospital',
     area: 'Koramangala',
     city: 'Bengaluru',
+    state: 'Karnataka',
     distanceKm: 2.5,
     isFreeOrGovt: true,
     insuranceBadge: 'Charitable Trust · PM-JAY · Free OPD',
@@ -332,6 +351,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'Safdarjung Government Hospital',
     area: 'Ansari Nagar',
     city: 'Delhi',
+    state: 'Delhi',
     distanceKm: 3.0,
     isFreeOrGovt: true,
     insuranceBadge: 'Govt Free · CGHS · PM-JAY',
@@ -371,6 +391,7 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
     hospitalName: 'KEM Government Municipal Hospital',
     area: 'Parel',
     city: 'Mumbai',
+    state: 'Maharashtra',
     distanceKm: 2.6,
     isFreeOrGovt: true,
     insuranceBadge: 'Govt Free · PM-JAY · MJPJAY',
@@ -400,6 +421,205 @@ const MOCK_HOSPITALS: MockHospitalRecord[] = [
         slots: [
           { slotId: 'm2-1100', time: '11:00 AM', available: true },
           { slotId: 'm2-1530', time: '03:30 PM', available: true },
+        ],
+      },
+    ],
+  },
+  {
+    hospitalId: 'hosp-tn-1',
+    hospitalName: 'Rajiv Gandhi Government General Hospital',
+    area: 'Park Town',
+    city: 'Chennai',
+    state: 'Tamil Nadu',
+    pinCode: '600003',
+    distanceKm: 2.4,
+    isFreeOrGovt: true,
+    insuranceBadge: 'Govt Free · CMCHIS · PM-JAY',
+    insuranceAccepted: ['Ayushman Bharat PM-JAY', 'PM-JAY', 'State Scheme', 'Free', 'Govt', 'Uninsured'],
+    estimatedFeeInr: 0,
+    doctors: [
+      {
+        doctorId: 'doc-tn1',
+        doctorName: 'Dr. Senthil Murugan',
+        specialty: 'General Medicine',
+        slots: [
+          { slotId: 'tn1-1000', time: '10:00 AM', available: true },
+          { slotId: 'tn1-1130', time: '11:30 AM', available: true },
+          { slotId: 'tn1-1500', time: '03:00 PM', available: true },
+        ],
+      },
+      {
+        doctorId: 'doc-tn2',
+        doctorName: 'Dr. Lakshmi Narayanan',
+        specialty: 'Cardiology',
+        slots: [
+          { slotId: 'tn2-1045', time: '10:45 AM', available: true },
+          { slotId: 'tn2-1430', time: '02:30 PM', available: true },
+        ],
+      },
+    ],
+  },
+  {
+    hospitalId: 'hosp-ts-1',
+    hospitalName: 'Osmania General Hospital',
+    area: 'Afzalgunj',
+    city: 'Hyderabad',
+    state: 'Telangana',
+    pinCode: '500012',
+    distanceKm: 3.2,
+    isFreeOrGovt: true,
+    insuranceBadge: 'Govt Free · Aarogyasri · PM-JAY',
+    insuranceAccepted: ['Ayushman Bharat PM-JAY', 'PM-JAY', 'State Scheme', 'Free', 'Govt', 'Uninsured'],
+    estimatedFeeInr: 0,
+    doctors: [
+      {
+        doctorId: 'doc-ts1',
+        doctorName: 'Dr. Srinivas Reddy',
+        specialty: 'Orthopedics',
+        slots: [
+          { slotId: 'ts1-1015', time: '10:15 AM', available: true },
+          { slotId: 'ts1-1215', time: '12:15 PM', available: true },
+        ],
+      },
+      {
+        doctorId: 'doc-ts2',
+        doctorName: 'Dr. Padma Latha',
+        specialty: 'Pediatrics',
+        slots: [
+          { slotId: 'ts2-1100', time: '11:00 AM', available: true },
+          { slotId: 'ts2-1600', time: '04:00 PM', available: true },
+        ],
+      },
+    ],
+  },
+  {
+    hospitalId: 'hosp-kl-1',
+    hospitalName: 'Ernakulam General Hospital',
+    area: 'Hospital Road',
+    city: 'Kochi',
+    state: 'Kerala',
+    pinCode: '682011',
+    distanceKm: 1.9,
+    isFreeOrGovt: true,
+    insuranceBadge: 'Govt Free · KASP · PM-JAY',
+    insuranceAccepted: ['Ayushman Bharat PM-JAY', 'PM-JAY', 'State Scheme', 'Free', 'Govt', 'Uninsured'],
+    estimatedFeeInr: 0,
+    doctors: [
+      {
+        doctorId: 'doc-kl1',
+        doctorName: 'Dr. Anitha Nair',
+        specialty: 'Maternity',
+        slots: [
+          { slotId: 'kl1-1000', time: '10:00 AM', available: true },
+          { slotId: 'kl1-1145', time: '11:45 AM', available: true },
+        ],
+      },
+      {
+        doctorId: 'doc-kl2',
+        doctorName: 'Dr. Thomas Kurian',
+        specialty: 'General Medicine',
+        slots: [
+          { slotId: 'kl2-1030', time: '10:30 AM', available: true },
+          { slotId: 'kl2-1515', time: '03:15 PM', available: true },
+        ],
+      },
+    ],
+  },
+  {
+    hospitalId: 'hosp-wb-1',
+    hospitalName: 'SSKM Government Medical Hospital',
+    area: 'Bhowanipore',
+    city: 'Kolkata',
+    state: 'West Bengal',
+    pinCode: '700020',
+    distanceKm: 2.7,
+    isFreeOrGovt: true,
+    insuranceBadge: 'Govt Free · Swasthya Sathi',
+    insuranceAccepted: ['State Scheme', 'Free', 'Govt', 'Uninsured'],
+    estimatedFeeInr: 0,
+    doctors: [
+      {
+        doctorId: 'doc-wb1',
+        doctorName: 'Dr. Subhajit Chatterjee',
+        specialty: 'Neurology',
+        slots: [
+          { slotId: 'wb1-1030', time: '10:30 AM', available: true },
+          { slotId: 'wb1-1400', time: '02:00 PM', available: true },
+        ],
+      },
+      {
+        doctorId: 'doc-wb2',
+        doctorName: 'Dr. Moumita Sen',
+        specialty: 'General Medicine',
+        slots: [
+          { slotId: 'wb2-1115', time: '11:15 AM', available: true },
+          { slotId: 'wb2-1530', time: '03:30 PM', available: true },
+        ],
+      },
+    ],
+  },
+  {
+    hospitalId: 'hosp-gj-1',
+    hospitalName: 'Civil Hospital Ahmedabad',
+    area: 'Asarwa',
+    city: 'Ahmedabad',
+    state: 'Gujarat',
+    pinCode: '380016',
+    distanceKm: 3.5,
+    isFreeOrGovt: true,
+    insuranceBadge: 'Govt Free · PM-JAY · MA Card',
+    insuranceAccepted: ['Ayushman Bharat PM-JAY', 'PM-JAY', 'State Scheme', 'Free', 'Govt', 'Uninsured'],
+    estimatedFeeInr: 0,
+    doctors: [
+      {
+        doctorId: 'doc-gj1',
+        doctorName: 'Dr. Bhavesh Patel',
+        specialty: 'Cardiology',
+        slots: [
+          { slotId: 'gj1-1000', time: '10:00 AM', available: true },
+          { slotId: 'gj1-1230', time: '12:30 PM', available: true },
+        ],
+      },
+      {
+        doctorId: 'doc-gj2',
+        doctorName: 'Dr. Kajal Mehta',
+        specialty: 'Pediatrics',
+        slots: [
+          { slotId: 'gj2-1100', time: '11:00 AM', available: true },
+          { slotId: 'gj2-1600', time: '04:00 PM', available: true },
+        ],
+      },
+    ],
+  },
+  {
+    hospitalId: 'hosp-up-1',
+    hospitalName: 'King George Medical University Hospital',
+    area: 'Chowk',
+    city: 'Lucknow',
+    state: 'Uttar Pradesh',
+    pinCode: '226003',
+    distanceKm: 2.9,
+    isFreeOrGovt: true,
+    insuranceBadge: 'Govt Free · PM-JAY · ESIC',
+    insuranceAccepted: ['Ayushman Bharat PM-JAY', 'PM-JAY', 'ESIC', 'Free', 'Govt', 'Uninsured'],
+    estimatedFeeInr: 0,
+    doctors: [
+      {
+        doctorId: 'doc-up1',
+        doctorName: 'Dr. Alok Mishra',
+        specialty: 'General Medicine',
+        slots: [
+          { slotId: 'up1-1015', time: '10:15 AM', available: true },
+          { slotId: 'up1-1200', time: '12:00 PM', available: true },
+        ],
+      },
+      {
+        doctorId: 'doc-up2',
+        doctorName: 'Dr. Pooja Tiwari',
+        specialty: 'Maternity',
+        slots: [
+          { slotId: 'up2-1130', time: '11:30 AM', available: true },
+          { slotId: 'up2-1500', time: '03:00 PM', available: true },
         ],
       },
     ],
@@ -509,11 +729,175 @@ const MOCK_BLOOD_CAMPS: MockBloodCampRecord[] = [
   },
 ];
 
-const MOCK_AMBULANCE_DRIVERS = [
-  { unitCode: 'AMB-101', vehicleType: 'ICU Mobile Care', etaMinutes: 6, driverName: 'Suresh Kumar', driverContact: '+91 98450 11208' },
-  { unitCode: 'AMB-104', vehicleType: 'ALS Advanced Support', etaMinutes: 7, driverName: 'Ravi Shankar', driverContact: '+91 98451 44108' },
-  { unitCode: 'AMB-108', vehicleType: 'BLS Emergency Unit', etaMinutes: 5, driverName: 'Mahesh Naik', driverContact: '+91 98802 77112' },
+// ---------------------------------------------------------------------------
+// Managed Ambulance Fleet, Registered Donors, Audit Logs & Section Feedback
+// [DB SWAP POINT]: Replace these in-memory arrays with persistent DB tables
+// ---------------------------------------------------------------------------
+const MANAGED_AMBULANCES: AuthorityAmbulanceRecord[] = [
+  {
+    id: 'amb-1',
+    unitCode: 'AMB-101',
+    vehicleType: 'ICU',
+    driverName: 'Suresh Kumar',
+    driverPhone: '+91 98450 11208',
+    baseArea: 'Indiranagar',
+    supportedEmergencies: ['Cardiac / Chest Pain', 'Accident / Trauma', 'General Medical'],
+    status: 'available',
+    etaMinutes: 6,
+    active: true,
+  },
+  {
+    id: 'amb-2',
+    unitCode: 'AMB-104',
+    vehicleType: 'ALS',
+    driverName: 'Ravi Shankar',
+    driverPhone: '+91 98451 44108',
+    baseArea: 'Koramangala',
+    supportedEmergencies: ['Cardiac / Chest Pain', 'Accident / Trauma', 'Maternity Emergency'],
+    status: 'available',
+    etaMinutes: 8,
+    active: true,
+  },
+  {
+    id: 'amb-3',
+    unitCode: 'AMB-108',
+    vehicleType: 'BLS',
+    driverName: 'Mahesh Naik',
+    driverPhone: '+91 98802 77112',
+    baseArea: 'Jayanagar',
+    supportedEmergencies: ['General Medical', 'Maternity Emergency'],
+    status: 'available',
+    etaMinutes: 5,
+    active: true,
+  },
+  {
+    id: 'amb-4',
+    unitCode: 'AMB-112',
+    vehicleType: 'ALS',
+    driverName: 'Pradeep Gowda',
+    driverPhone: '+91 97400 88108',
+    baseArea: 'Hebbal',
+    supportedEmergencies: ['Accident / Trauma', 'Cardiac / Chest Pain'],
+    status: 'en_route',
+    etaMinutes: 14,
+    active: true,
+  },
 ];
+
+const REGISTERED_DONORS: RegisteredDonorRecord[] = [
+  {
+    donorId: 'dnr-101',
+    fullName: 'Karthik Rao',
+    bloodGroup: 'O-',
+    phone: '+91 98452 33109',
+    city: 'Bengaluru',
+    area: 'Indiranagar',
+    lastDonationDate: '2026-06-15',
+    verified: true,
+    status: 'active',
+  },
+  {
+    donorId: 'dnr-102',
+    fullName: 'Sneha Murthy',
+    bloodGroup: 'B+',
+    phone: '+91 99001 44512',
+    city: 'Bengaluru',
+    area: 'Jayanagar',
+    lastDonationDate: '2026-07-04',
+    verified: true,
+    status: 'active',
+  },
+  {
+    donorId: 'dnr-103',
+    fullName: 'Arjun Deshpande',
+    bloodGroup: 'AB-',
+    phone: '+91 97411 20984',
+    city: 'Bengaluru',
+    area: 'Koramangala',
+    lastDonationDate: '2026-05-20',
+    verified: true,
+    status: 'active',
+  },
+  {
+    donorId: 'dnr-104',
+    fullName: 'Rohan Verma',
+    bloodGroup: 'A+',
+    phone: '+91 98112 77041',
+    city: 'Delhi',
+    area: 'Ansari Nagar',
+    lastDonationDate: '2026-08-01',
+    verified: true,
+    status: 'active',
+  },
+  {
+    donorId: 'dnr-105',
+    fullName: 'Deepak Nair',
+    bloodGroup: 'O+',
+    phone: '+91 96114 50922',
+    city: 'Bengaluru',
+    area: 'Whitefield',
+    lastDonationDate: '2026-04-10',
+    verified: true,
+    status: 'active',
+  },
+];
+
+const AUDIT_LOGS: AuditLogEntry[] = [
+  {
+    id: 'aud-seed-1',
+    created_by: 'District Health Desk',
+    action: 'ADD_HOSPITAL',
+    target_type: 'hospital',
+    target_id: 'hosp-govt-1',
+    target_label: 'Victoria Government Hospital (BMCRI)',
+    reason: 'Verified PM-JAY & Free OPD listing activated',
+    timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+  },
+];
+
+const FEEDBACK_ENTRIES: FeedbackEntry[] = [
+  {
+    id: 'fb-seed-1',
+    section: 'hospital',
+    rating: 5,
+    category: 'Fee / Insurance Accuracy',
+    comment: 'PM-JAY counter at Victoria Government Hospital matched the free OPD info shown on ApnaCare.',
+    reporterName: 'Lakshmi N.',
+    referenceLabel: 'Victoria Government Hospital (BMCRI)',
+    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'fb-seed-2',
+    section: 'ambulance',
+    rating: 4,
+    category: 'Response Speed',
+    comment: 'ALS unit arrived within 8 minutes and driver called ahead to confirm the landmark.',
+    reporterName: 'Rakesh S.',
+    referenceLabel: 'AMB-104',
+    createdAt: new Date(Date.now() - 95 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'fb-seed-3',
+    section: 'blood',
+    rating: 5,
+    category: 'Blood Stock Accuracy',
+    comment: 'Red Cross blood bank had the exact O+ Whole Blood units listed and processed our slip smoothly.',
+    reporterName: 'Meena K.',
+    referenceLabel: 'O+ · Bengaluru',
+    createdAt: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
+  },
+];
+
+function appendAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestamp'>): AuditLogEntry {
+  // [DB SWAP POINT]: INSERT INTO authority_audit_logs (...)
+  const record: AuditLogEntry = {
+    ...entry,
+    id: `aud-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    timestamp: new Date().toISOString(),
+  };
+  AUDIT_LOGS.unshift(record);
+  return record;
+}
 
 // ---------------------------------------------------------------------------
 // 7 SevaCare Tool Service Functions
@@ -527,8 +911,18 @@ export function dispatch_ambulance(args: {
   // [DB SWAP POINT]: Insert emergency dispatch record into DB & notify fleet dispatch API
   const locationText = (args.location || '').trim();
   const emergencyType = (args.emergency_type || 'Medical Emergency').trim();
-  const driver =
-    MOCK_AMBULANCE_DRIVERS[Math.floor(Math.random() * MOCK_AMBULANCE_DRIVERS.length)];
+  const activePool = MANAGED_AMBULANCES.filter((a) => a.active && a.status !== 'offline');
+  const availablePool = activePool.filter((a) => a.status === 'available');
+  const chosen =
+    (availablePool.length > 0
+      ? availablePool[Math.floor(Math.random() * availablePool.length)]
+      : activePool[0]) ?? {
+      unitCode: '108-CTRL',
+      vehicleType: 'ALS' as const,
+      etaMinutes: 8,
+      driverName: 'State 108 Dispatch Desk',
+      driverPhone: '108',
+    };
 
   const hasLocation = locationText.length >= 3 && locationText.toLowerCase() !== 'pending';
   const dispatchId = `EMG-${1000 + Math.floor(Math.random() * 8900)}`;
@@ -536,11 +930,16 @@ export function dispatch_ambulance(args: {
   return {
     dispatchId,
     status: hasLocation ? 'dispatched' : 'awaiting_location',
-    unitCode: driver.unitCode,
-    vehicleType: driver.vehicleType,
-    etaMinutes: driver.etaMinutes,
-    driverName: driver.driverName,
-    driverContact: driver.driverContact,
+    unitCode: chosen.unitCode,
+    vehicleType:
+      chosen.vehicleType === 'ICU'
+        ? 'ICU Mobile Care'
+        : chosen.vehicleType === 'ALS'
+          ? 'ALS Advanced Support'
+          : 'BLS Emergency Unit',
+    etaMinutes: chosen.etaMinutes,
+    driverName: chosen.driverName,
+    driverContact: chosen.driverPhone,
     location: hasLocation ? locationText : 'Awaiting pickup landmark',
     emergencyType,
     helplines: [
@@ -596,6 +995,7 @@ export function search_hospitals(args: {
   const maxBudget = typeof args.max_budget === 'number' ? args.max_budget : undefined;
 
   let filtered = MOCK_HOSPITALS.filter((h) => {
+    if (h.active === false) return false;
     if (freeOnly && !h.isFreeOrGovt && h.estimatedFeeInr > 100) return false;
     if (typeof maxBudget === 'number' && maxBudget > 0 && h.estimatedFeeInr > maxBudget) {
       return false;
@@ -722,16 +1122,17 @@ export function get_doctor_slots(args: {
   if (cached) return cached;
 
   // [DB SWAP POINT]: Query live doctor schedule table for hospital_id / date
+  const activeHospitals = MOCK_HOSPITALS.filter((h) => h.active !== false);
   const hosp =
-    MOCK_HOSPITALS.find((h) => h.hospitalId === args.hospital_id) ??
+    activeHospitals.find((h) => h.hospitalId === args.hospital_id) ??
     (args.doctor_name
-      ? MOCK_HOSPITALS.find((h) =>
+      ? activeHospitals.find((h) =>
           h.doctors.some((d) =>
             d.doctorName.toLowerCase().includes(args.doctor_name!.toLowerCase())
           )
         )
       : undefined) ??
-    MOCK_HOSPITALS[0];
+    activeHospitals[0];
 
   if (!hosp) return { hospitalCard: null, slots: [] };
 
@@ -785,9 +1186,11 @@ export function book_appointment(args: {
   phone: string;
 }): { success: boolean; confirmation?: ChatBookingConfirmationCard; error?: string } {
   // [DB SWAP POINT]: Run transactional slot reservation + insert appointment in DB
-  const hosp = MOCK_HOSPITALS.find((h) => h.hospitalId === args.hospital_id);
+  const hosp = MOCK_HOSPITALS.find(
+    (h) => h.hospitalId === args.hospital_id && h.active !== false
+  );
   if (!hosp) {
-    return { success: false, error: 'Selected hospital was not found.' };
+    return { success: false, error: 'Selected hospital is not active or was not found.' };
   }
 
   let matchedDoctor: MockDoctorRecord | undefined;
@@ -980,19 +1383,23 @@ export function alert_voluntary_donors(args: {
   location?: string;
   hospital_name?: string;
 }): ChatDonorAlertCard {
-  // [DB SWAP POINT]: Trigger SMS / WhatsApp / Push alert to verified voluntary donors nearby
+  // [DB SWAP POINT]: Trigger SMS / WhatsApp / Push alert to verified active voluntary donors nearby
   const bloodGroup = normalizeBloodGroup(args.blood_group);
   const location = (args.location || 'Bengaluru').trim();
   const hospitalName = (args.hospital_name || 'Nearest Hospital Blood Bank').trim();
   const alertId = `DNR-${5000 + Math.floor(Math.random() * 4900)}`;
+
+  const activeDonors = REGISTERED_DONORS.filter((d) => d.status === 'active' && d.verified);
+  const matchingCount = activeDonors.filter((d) => d.bloodGroup === bloodGroup).length;
+  const notifiedCount = Math.max(matchingCount, activeDonors.length);
 
   return {
     alertId,
     bloodGroup,
     location,
     hospitalName,
-    notifiedCount: 18,
-    message: `Urgent ${bloodGroup} donor alert sent to 18 verified voluntary donors near ${location} for ${hospitalName}.`,
+    notifiedCount,
+    message: `Urgent ${bloodGroup} donor alert sent to ${notifiedCount} verified active voluntary donor(s) near ${location} for ${hospitalName}.`,
   };
 }
 
@@ -1174,3 +1581,288 @@ export const SEVACARE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
     },
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Authority Console CRUD, Public Catalog Sync, Audit Log & Section Feedback
+// [DB SWAP POINT]: Replace in-memory mutations with SQL / Firestore transactions
+// ---------------------------------------------------------------------------
+
+function toAuthorityHospitalRecord(h: MockHospitalRecord): AuthorityHospitalRecord {
+  const firstDoc = h.doctors[0];
+  return {
+    hospitalId: h.hospitalId,
+    hospitalName: h.hospitalName,
+    area: h.area,
+    city: h.city,
+    state: h.state,
+    pinCode: h.pinCode || '560001',
+    distanceKm: h.distanceKm,
+    isFreeOrGovt: h.isFreeOrGovt,
+    insuranceBadge: h.insuranceBadge,
+    insuranceAccepted: [...h.insuranceAccepted],
+    estimatedFeeInr: h.estimatedFeeInr,
+    specialties: Array.from(new Set(h.doctors.map((d) => d.specialty))),
+    doctorName: firstDoc?.doctorName || 'Duty Medical Officer',
+    slots: firstDoc ? firstDoc.slots.map((s) => ({ ...s })) : [],
+    active: h.active !== false,
+    deactivatedReason: h.deactivatedReason,
+  };
+}
+
+export function getPublicActiveCatalog(): {
+  hospitals: AuthorityHospitalRecord[];
+  ambulances: AuthorityAmbulanceRecord[];
+} {
+  return {
+    hospitals: MOCK_HOSPITALS.filter((h) => h.active !== false).map(toAuthorityHospitalRecord),
+    ambulances: MANAGED_AMBULANCES.filter((a) => a.active && a.status !== 'offline').map((a) => ({
+      ...a,
+    })),
+  };
+}
+
+export function getAuthorityOverview(): AuthorityOverviewResponse {
+  const counts = {
+    ambulance: FEEDBACK_ENTRIES.filter((f) => f.section === 'ambulance').length,
+    hospital: FEEDBACK_ENTRIES.filter((f) => f.section === 'hospital').length,
+    blood: FEEDBACK_ENTRIES.filter((f) => f.section === 'blood').length,
+    total: FEEDBACK_ENTRIES.length,
+  };
+
+  return {
+    hospitals: MOCK_HOSPITALS.map(toAuthorityHospitalRecord),
+    ambulances: MANAGED_AMBULANCES.map((a) => ({ ...a })),
+    donors: REGISTERED_DONORS.map((d) => ({ ...d })),
+    auditLogs: AUDIT_LOGS.slice(0, 50),
+    feedbackCounts: counts,
+  };
+}
+
+export function authorityAddHospital(
+  input: {
+    hospitalName: string;
+    city: string;
+    area: string;
+    pinCode: string;
+    specialty: string;
+    doctorName?: string;
+    insuranceAccepted: string[];
+    estimatedFeeInr: number;
+    slots: string[];
+  },
+  officerName: string
+): { hospital: AuthorityHospitalRecord; audit: AuditLogEntry } {
+  // [DB SWAP POINT]: INSERT INTO hospitals (...) + INSERT INTO doctor_slots (...)
+  const hospitalId = `hosp-auth-${Date.now()}`;
+  const doctorId = `doc-auth-${Date.now()}`;
+  const cleanFee = Math.max(0, Math.round(Number(input.estimatedFeeInr) || 0));
+  const isFree = cleanFee === 0;
+  const cleanInsurance =
+    input.insuranceAccepted.length > 0
+      ? input.insuranceAccepted
+      : isFree
+        ? ['Ayushman Bharat PM-JAY', 'Free', 'Uninsured']
+        : ['Uninsured'];
+
+  const cleanSlots: ChatDoctorSlot[] = (
+    input.slots.length > 0 ? input.slots : ['10:00 AM', '11:30 AM', '03:00 PM']
+  ).map((time, idx) => ({
+    slotId: `${doctorId}-s${idx + 1}`,
+    time: time.trim(),
+    available: true,
+  }));
+
+  const badgeParts = isFree
+    ? ['Govt / Free', ...cleanInsurance.slice(0, 2)]
+    : cleanInsurance.slice(0, 3);
+
+  const newRecord: MockHospitalRecord = {
+    hospitalId,
+    hospitalName: input.hospitalName.trim(),
+    area: input.area.trim(),
+    city: input.city.trim(),
+    pinCode: input.pinCode.trim() || '560001',
+    distanceKm: 2.2,
+    isFreeOrGovt: isFree,
+    insuranceBadge: Array.from(new Set(badgeParts)).join(' · '),
+    insuranceAccepted: cleanInsurance,
+    estimatedFeeInr: cleanFee,
+    active: true,
+    doctors: [
+      {
+        doctorId,
+        doctorName: input.doctorName?.trim() || 'Dr. Duty Specialist',
+        specialty: input.specialty.trim() || 'General Medicine',
+        slots: cleanSlots,
+      },
+    ],
+  };
+
+  MOCK_HOSPITALS.unshift(newRecord);
+  clearQueryCache();
+
+  const audit = appendAuditLog({
+    created_by: officerName,
+    action: 'ADD_HOSPITAL',
+    target_type: 'hospital',
+    target_id: hospitalId,
+    target_label: `${newRecord.hospitalName} (${newRecord.area}, ${newRecord.city})`,
+    reason: `Added verified hospital · ${newRecord.doctors[0].specialty} · ${isFree ? 'Free (₹0)' : `₹${cleanFee}`}`,
+  });
+
+  return { hospital: toAuthorityHospitalRecord(newRecord), audit };
+}
+
+export function authorityDeactivateHospital(
+  hospitalId: string,
+  reason: string,
+  officerName: string
+): { ok: true; hospital: AuthorityHospitalRecord; audit: AuditLogEntry } | { ok: false; error: string } {
+  // [DB SWAP POINT]: UPDATE hospitals SET active = false, deactivated_reason = $1 WHERE id = $2
+  const target = MOCK_HOSPITALS.find((h) => h.hospitalId === hospitalId);
+  if (!target) {
+    return { ok: false, error: 'Hospital record not found.' };
+  }
+  target.active = false;
+  target.deactivatedReason = reason.trim();
+  clearQueryCache();
+
+  const audit = appendAuditLog({
+    created_by: officerName,
+    action: 'DEACTIVATE_HOSPITAL',
+    target_type: 'hospital',
+    target_id: target.hospitalId,
+    target_label: target.hospitalName,
+    reason: reason.trim(),
+  });
+
+  return { ok: true, hospital: toAuthorityHospitalRecord(target), audit };
+}
+
+export function authorityAddAmbulance(
+  input: {
+    unitCode: string;
+    vehicleType: 'BLS' | 'ALS' | 'ICU';
+    driverName: string;
+    driverPhone: string;
+    baseArea: string;
+    supportedEmergencies: string[];
+    status: 'available' | 'en_route' | 'dispatched';
+    etaMinutes?: number;
+  },
+  officerName: string
+): { ambulance: AuthorityAmbulanceRecord; audit: AuditLogEntry } {
+  // [DB SWAP POINT]: INSERT INTO ambulances (...)
+  const newAmb: AuthorityAmbulanceRecord = {
+    id: `amb-auth-${Date.now()}`,
+    unitCode: input.unitCode.trim().toUpperCase(),
+    vehicleType: input.vehicleType,
+    driverName: input.driverName.trim(),
+    driverPhone: input.driverPhone.trim(),
+    baseArea: input.baseArea.trim(),
+    supportedEmergencies:
+      input.supportedEmergencies.length > 0
+        ? input.supportedEmergencies
+        : ['General Medical', 'Accident / Trauma'],
+    status: input.status,
+    etaMinutes: Math.max(2, Math.min(45, Number(input.etaMinutes) || 7)),
+    active: true,
+  };
+
+  MANAGED_AMBULANCES.unshift(newAmb);
+
+  const audit = appendAuditLog({
+    created_by: officerName,
+    action: 'ADD_AMBULANCE',
+    target_type: 'ambulance',
+    target_id: newAmb.id,
+    target_label: `${newAmb.unitCode} (${newAmb.vehicleType} · ${newAmb.baseArea})`,
+    reason: `Added verified ambulance unit driven by ${newAmb.driverName}`,
+  });
+
+  return { ambulance: { ...newAmb }, audit };
+}
+
+export function authorityRemoveAmbulance(
+  ambulanceId: string,
+  reason: string,
+  officerName: string
+): { ok: true; ambulance: AuthorityAmbulanceRecord; audit: AuditLogEntry } | { ok: false; error: string } {
+  // [DB SWAP POINT]: UPDATE ambulances SET active = false, status = 'offline', deactivated_reason = $1 WHERE id = $2
+  const target = MANAGED_AMBULANCES.find((a) => a.id === ambulanceId);
+  if (!target) {
+    return { ok: false, error: 'Ambulance unit not found.' };
+  }
+  target.active = false;
+  target.status = 'offline';
+  target.deactivatedReason = reason.trim();
+
+  const audit = appendAuditLog({
+    created_by: officerName,
+    action: 'REMOVE_AMBULANCE',
+    target_type: 'ambulance',
+    target_id: target.id,
+    target_label: `${target.unitCode} (${target.driverName})`,
+    reason: reason.trim(),
+  });
+
+  return { ok: true, ambulance: { ...target }, audit };
+}
+
+export function authoritySuspendDonor(
+  donorId: string,
+  reason: string,
+  status: 'suspended' | 'removed',
+  officerName: string
+): { ok: true; donor: RegisteredDonorRecord; audit: AuditLogEntry } | { ok: false; error: string } {
+  // [DB SWAP POINT]: UPDATE blood_donors SET status = $1, flagged_reason = $2 WHERE id = $3
+  const target = REGISTERED_DONORS.find((d) => d.donorId === donorId);
+  if (!target) {
+    return { ok: false, error: 'Registered donor not found.' };
+  }
+  target.status = status;
+  target.verified = false;
+  target.flaggedReason = reason.trim();
+
+  const audit = appendAuditLog({
+    created_by: officerName,
+    action: 'SUSPEND_DONOR',
+    target_type: 'donor',
+    target_id: target.donorId,
+    target_label: `${target.fullName} (${target.bloodGroup} · ${target.city})`,
+    reason: `[${status.toUpperCase()}] ${reason.trim()}`,
+  });
+
+  return { ok: true, donor: { ...target }, audit };
+}
+
+export function submitSectionFeedback(input: {
+  section: FeedbackSection;
+  rating: number;
+  category: string;
+  comment: string;
+  reporterName?: string;
+  referenceLabel?: string;
+}): FeedbackEntry {
+  // [DB SWAP POINT]: INSERT INTO section_feedback (...)
+  const entry: FeedbackEntry = {
+    id: `fb-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    section: input.section,
+    rating: Math.max(1, Math.min(5, Math.round(input.rating))),
+    category: input.category.trim().slice(0, 80),
+    comment: input.comment.trim().slice(0, 600),
+    reporterName: input.reporterName?.trim().slice(0, 60) || undefined,
+    referenceLabel: input.referenceLabel?.trim().slice(0, 100) || undefined,
+    createdAt: new Date().toISOString(),
+  };
+  FEEDBACK_ENTRIES.unshift(entry);
+  return entry;
+}
+
+export function listSectionFeedback(section?: FeedbackSection | 'all'): FeedbackEntry[] {
+  // [DB SWAP POINT]: SELECT * FROM section_feedback WHERE ($1 = 'all' OR section = $1) ORDER BY created_at DESC
+  if (!section || section === 'all') {
+    return FEEDBACK_ENTRIES.map((f) => ({ ...f }));
+  }
+  return FEEDBACK_ENTRIES.filter((f) => f.section === section).map((f) => ({ ...f }));
+}
